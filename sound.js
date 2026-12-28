@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 let ac, master, music, sfx, voiceG, muted = false, cur = null, queue = [], lastPraise = -99, theme = null, next = 0, beat = 0;
-const raw = {}, buf = {}, LINES = {}, VER = '?v=5';
+const raw = {}, buf = {}, LINES = {}, VER = '?v=' + SURUM;
 const ready = fetch('lines.json' + VER).then(r => r.json()).then(l => { Object.assign(LINES, l); for (const k in l) raw[k] = fetch(`audio/${k}.mp3${VER}`).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).catch(() => null); }).catch(() => {});
 async function load(k) { await ready; if (buf[k] || !raw[k]) return buf[k]; const a = await raw[k]; if (!a) return; try { buf[k] = await ac.decodeAudioData(a.slice(0)); } catch (e) {} return buf[k]; }
 function unlock() {
