@@ -2,8 +2,8 @@
 (function () {
 'use strict';
 let ac, master, music, sfx, voiceG, muted = false, cur = null, queue = [], lastPraise = -99, theme = null, next = 0, beat = 0;
-const raw = {}, buf = {}, LINES = {};
-const ready = fetch('lines.json').then(r => r.json()).then(l => { Object.assign(LINES, l); for (const k in l) raw[k] = fetch(`audio/${k}.mp3`).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).catch(() => null); }).catch(() => {});
+const raw = {}, buf = {}, LINES = {}, VER = '?v=2';
+const ready = fetch('lines.json' + VER).then(r => r.json()).then(l => { Object.assign(LINES, l); for (const k in l) raw[k] = fetch(`audio/${k}.mp3${VER}`).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).catch(() => null); }).catch(() => {});
 async function load(k) { await ready; if (buf[k] || !raw[k]) return buf[k]; const a = await raw[k]; if (!a) return; try { buf[k] = await ac.decodeAudioData(a.slice(0)); } catch (e) {} return buf[k]; }
 function unlock() {
   if (!ac) {
@@ -37,6 +37,9 @@ const FX = {
   board: () => { noise(0.13, 1500, 0.7, 350); tone(190, 0.12, { to: 80, v: 0.5, type: 'square' }); }, tink: () => tone(1500, 0.1, { v: 0.2, type: 'square' }),
   boom: () => { tone(110, 0.35, { to: 38, v: 0.7, type: 'sine' }); noise(0.25, 200, 0.5, 90); }, bosshit: () => { FX.foe(); FX.boom(); }, fall: () => tone(700, 0.5, { to: 160, v: 0.2, type: 'sine' }),
   win: () => [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => { tone(f, 0.4, { wait: i * 0.13, v: 0.3 }); tone(f / 2, 0.4, { wait: i * 0.13, v: 0.15, type: 'sine' }); }), tap: () => tone(700, 0.08, { to: 1000, v: 0.2 }),
+  wjump: () => { tone(300, 0.14, { to: 800, v: 0.22 }); noise(0.08, 500, 0.3); }, dolu: () => [660, 990].forEach((f, i) => tone(f, 0.18, { wait: i * 0.06, v: 0.2 })),
+  slam: () => { FX.boom(); noise(0.2, 900, 0.4, 200); }, break: () => { FX.board(); FX.boom(); noise(0.5, 700, 0.6, 120); }, crumble: () => noise(0.35, 900, 0.4, 200),
+  gong: () => [196, 293, 392, 523, 587].forEach((f, i) => tone(f, 2.2, { v: 0.32 / (i + 1), type: 'sine' })), buy: () => { FX.gold(); FX.win(); }, no: () => tone(240, 0.18, { to: 180, v: 0.25, type: 'square' }),
 };
 /* konuşma: aynı anda tek replik; yeni ipucu bekleyen eski ipucunun yerine geçer */
 async function speak(id) {
@@ -46,7 +49,7 @@ async function speak(id) {
   const end = () => { if (cur === me) { cur = null; if (queue.length) speak(queue.shift()); } };
   me.t = performance.now();
   if (!b) { setTimeout(end, 2600); return; }
-  const s = ac.createBufferSource(); s.buffer = b; s.playbackRate.value = id === 'turp' || id === 'dost' ? 0.8 : 1.04; s.connect(voiceG); s.onended = end; s.start(); me.src = s;
+  const s = ac.createBufferSource(); s.buffer = b; s.connect(voiceG); s.onended = end; s.start(); me.src = s;
 }
 const V = {
   LINES, FX, unlock, get current() { return cur && cur.id; }, get state() { return ac ? ac.state : 'yok'; }, get loaded() { return Object.keys(buf).length; },

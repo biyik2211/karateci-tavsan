@@ -39,6 +39,10 @@ function bunny(c, o) {
   if (pose === 'yumruk') { F = [15, 0]; B = [-15, 0]; HF = [16 + 27 * k, -29]; HB = [-9, -26]; rot += 0.08; }
   if (pose === 'kayan') { rot -= 0.55; F = [38, -13]; B = [2, -6]; HF = [2, -38]; HB = [-17, -24]; }
   if (pose === 'ucan') { rot -= 0.3; F = [40, -21]; B = [-1, -12]; HF = [6, -36]; HB = [-18, -36]; }
+  if (pose === 'donen') { F = [40, -27]; B = [0, 0]; HF = [10, -38]; HB = [-17, -34]; }
+  if (pose === 'gok') { rot += 0.12; F = [5, 6]; B = [-7, -15]; HF = [17, -46]; HB = [-17, -46]; }
+  if (pose === 'ejder') { F = [19, 0]; B = [-18, 0]; HF = [46, -30]; HB = [-12, -26]; rot += 0.12; }
+  if (pose === 'duvar') { rot += 0.1; F = [11, -10]; B = [7, 0]; HF = [16, -42]; HB = [-13, -30]; }
   if (pose === 'vur') { rot -= 0.35; F = [12, -8]; B = [-6, -10]; HF = [19, -40]; HB = [-17, -40]; }
   if (pose === 'sevin') { HF = [20, -54 - Math.abs(Math.sin(t * 6)) * 6]; HB = [-18, -54 - Math.abs(Math.sin(t * 6)) * 6]; up = Math.abs(Math.sin(t * 6)) * 9; F[1] = B[1] = -up; }
   const nod = pose === 'selam' ? 0.55 * k : 0;
@@ -77,7 +81,7 @@ function bunny(c, o) {
   }
   c.beginPath(); c.ellipse(7.5, 5, 2.4, 1.7, 0, 0, TAU); c.fillStyle = '#ff7fa6'; c.fill();
   c.lineWidth = 1.9; c.beginPath();
-  if (pose === 'yumruk' || pose === 'ucan' || pose === 'kayan' || pose === 'sevin') { c.ellipse(7.5, 10.5, 3.2, 3.6, 0, 0, TAU); c.fillStyle = '#c2436b'; c.fill(); }
+  if (['yumruk', 'ucan', 'kayan', 'donen', 'gok', 'ejder', 'sevin'].includes(pose)) { c.ellipse(7.5, 10.5, 3.2, 3.6, 0, 0, TAU); c.fillStyle = '#c2436b'; c.fill(); }
   else { c.arc(5, 8, 2.6, 0.1, Math.PI - 0.1); c.moveTo(12.6, 8.2); c.arc(10, 8, 2.6, 0.1, Math.PI - 0.1); }
   c.stroke(); c.restore();
   c.restore();
@@ -148,9 +152,10 @@ function turtle(c, x, y, s, t, talk) {
   c.save(); c.translate(x, y); c.scale(s, s);
   oval(c, 0, 6, 24, 21, '#8ccf7e', INK, 3);
   c.beginPath(); c.moveTo(-23, -2); c.quadraticCurveTo(0, -12, 23, -2); c.lineTo(22, -9); c.quadraticCurveTo(0, -19, -22, -9); c.closePath(); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 2.4; c.strokeStyle = INK; c.stroke();
-  for (const q of [-1, 1]) { line(c, [q * 13, -1, q * 7, -3], 3, '#fff', INK, 2.6); c.fillStyle = INK; c.beginPath(); c.arc(q * 9, 6, 2.8, 0, TAU); c.fill(); }
+  c.fillStyle = '#ffb0c4'; for (const q of [-1, 1]) { c.beginPath(); c.ellipse(q * 15, 12, 4, 2.6, 0, 0, TAU); c.fill(); }
+  c.lineCap = 'round'; for (const q of [-1, 1]) { c.fillStyle = c.strokeStyle = INK; c.beginPath(); c.ellipse(q * 9, 5, 3.6, 4.6, 0, 0, TAU); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(q * 9 + 1.2, 3.2, 1.5, 0, TAU); c.fill(); }
   const m = talk ? 2 + Math.abs(Math.sin(t * 14)) * 5 : 1.5; oval(c, 0, 15, 5, m, '#a34b5e', INK, 2);
-  c.beginPath(); c.moveTo(-9, 21); c.quadraticCurveTo(-3, 23, 0, 33); c.quadraticCurveTo(3, 23, 9, 21); c.quadraticCurveTo(0, 26, -9, 21); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 2; c.strokeStyle = INK; c.stroke(); c.restore();
+  for (let q = 0; q < 5; q++) oval(c, 17 + Math.cos(q * TAU / 5) * 5, -11 + Math.sin(q * TAU / 5) * 5, 4.2, 4.2, '#ff8fb8', INK, 1.6); oval(c, 17, -11, 3, 3, '#ffd23f', null); c.restore();
 }
 
 /* ---------- mekân ---------- */
