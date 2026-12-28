@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 const INK = '#3b2a45', TAU = Math.PI * 2;
-const BELT = ['#ffffff', '#ffd23f', '#ff8a2a'];
+const BELT = ['#ffffff', '#ffd23f', '#ff8a2a', '#5fbf5a', '#4a90e2', '#9b6be0', '#8a5a3c', '#2b2433'];
 const FONT = '"Trebuchet MS","Arial Rounded MT Bold",Verdana,sans-serif';
 const hash = n => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
 
@@ -68,7 +68,7 @@ function bunny(c, o) {
   if (pose === 'suz') { const f = Math.sin(t * 16) * 0.22; earD(-9, -1.35 + f, 42); earD(9, 1.35 - f, 42); }
   else { earD(-9, e - 0.14, 38); earD(7, e + 0.12, 38); }
   oval(c, 0, 0, 24, 20, fur, INK, 2.8);
-  bow(c, 11, -17, 0.72, '#ff5f9a', 0.28);
+  bow(c, 11, -17, 0.72, window.Art.bowCol(t), 0.28);
   c.fillStyle = '#ffc0d0'; c.beginPath(); c.ellipse(-7, 7.5, 5, 3, 0, 0, TAU); c.ellipse(19.5, 7.5, 3.6, 3, 0, 0, TAU); c.fill();
   c.strokeStyle = INK; c.fillStyle = INK; c.lineWidth = 2.6; c.lineCap = 'round';
   const blink = (t % 3.7) < 0.12;
@@ -266,8 +266,8 @@ function boards(c, b, t) {
   for (let i = 0; i < 3; i++) { const y = b.y - 32 - i * 34; if (i < b.hp) { rr(c, b.x - 14 + (i === b.hp - 1 ? sh : 0), y - 13, 34, 27, 4); c.fillStyle = '#f0b877'; c.fill(); c.lineWidth = 3; c.strokeStyle = INK; c.stroke(); c.beginPath(); c.moveTo(b.x - 8, y - 3); c.quadraticCurveTo(b.x + 4, y - 8, b.x + 14, y - 3); c.moveTo(b.x - 8, y + 6); c.quadraticCurveTo(b.x + 4, y + 1, b.x + 14, y + 6); c.lineWidth = 1.8; c.stroke(); } }
 }
 function beltIcon(c, x, y, s, n, t = 0) {
-  c.save(); c.translate(x, y); c.scale(s, s); const col = BELT[n], w = Math.sin(t * 3) * 3;
-  line(c, [-4, 4, -12, 20, -18 + w, 38], 13, col); line(c, [4, 4, 12, 20, 18 + w, 38], 13, col); line(c, [-56, -5, 0, 5, 56, -5], 14, col); rr(c, -12, -9, 24, 22, 7); c.fillStyle = col; c.fill(); c.lineWidth = 3; c.strokeStyle = INK; c.stroke(); c.restore();
+  c.save(); c.translate(x, y); c.scale(s, s); const col = BELT[n], w = Math.sin(t * 3) * 3, INK = n === 7 ? '#ffd76a' : '#3b2a45';   // siyah kuşak altın kenarlı: gecede de görünsün
+  line(c, [-4, 4, -12, 20, -18 + w, 38], 13, col, INK); line(c, [4, 4, 12, 20, 18 + w, 38], 13, col, INK); line(c, [-56, -5, 0, 5, 56, -5], 14, col, INK); rr(c, -12, -9, 24, 22, 7); c.fillStyle = col; c.fill(); c.lineWidth = 3; c.strokeStyle = INK; c.stroke(); c.restore();
 }
-window.Art = { INK, FONT, BELT, TAU, THEME, hash, line, oval, star, rr, bow, bunny, carrot, foe, radish, turtle, backdrop, prop, ground, platform, spring, lamp, gate, boards, beltIcon };
+window.Art = { bowCol: () => '#ff5f9a', INK, FONT, BELT, TAU, THEME, hash, line, oval, star, rr, bow, bunny, carrot, foe, radish, turtle, backdrop, prop, ground, platform, spring, lamp, gate, boards, beltIcon };
 })();

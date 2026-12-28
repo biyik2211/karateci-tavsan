@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 let ac, master, music, sfx, voiceG, muted = false, cur = null, queue = [], lastPraise = -99, theme = null, next = 0, beat = 0;
-const raw = {}, buf = {}, LINES = {}, VER = '?v=2';
+const raw = {}, buf = {}, LINES = {}, VER = '?v=3';
 const ready = fetch('lines.json' + VER).then(r => r.json()).then(l => { Object.assign(LINES, l); for (const k in l) raw[k] = fetch(`audio/${k}.mp3${VER}`).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).catch(() => null); }).catch(() => {});
 async function load(k) { await ready; if (buf[k] || !raw[k]) return buf[k]; const a = await raw[k]; if (!a) return; try { buf[k] = await ac.decodeAudioData(a.slice(0)); } catch (e) {} return buf[k]; }
 function unlock() {
@@ -41,6 +41,12 @@ const FX = {
   slam: () => { FX.boom(); noise(0.2, 900, 0.4, 200); }, break: () => { FX.board(); FX.boom(); noise(0.5, 700, 0.6, 120); }, crumble: () => noise(0.35, 900, 0.4, 200),
   gong: () => [196, 293, 392, 523, 587].forEach((f, i) => tone(f, 2.2, { v: 0.32 / (i + 1), type: 'sine' })), buy: () => { FX.gold(); FX.win(); }, no: () => tone(240, 0.18, { to: 180, v: 0.25, type: 'square' }),
 };
+Object.assign(FX, {
+  splash: () => { noise(0.4, 1400, 0.5, 300); tone(300, 0.25, { to: 90, v: 0.25, type: 'sine' }); }, jole: () => { tone(200, 0.3, { to: 640, v: 0.35, type: 'sine' }); tone(420, 0.22, { to: 900, v: 0.12, wait: 0.05 }); },
+  crystal: () => [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, 0.7, { wait: i * 0.06, v: 0.18, type: 'sine' })), star: () => [784, 1047, 1319, 1568, 2093, 2637].forEach((f, i) => tone(f, 0.6, { wait: i * 0.08, v: 0.22, type: 'sine' })),
+});
+// yer: [gece mi, vuruş süresi, perde, ezgi]
+const MUS = { kiraz: [0, 0.2, 1, 0], bambu: [1, 0.27, 1, 0], kasaba: [1, 0.22, 1.122, 1], gol: [0, 0.24, 0.89, 1], ruzgar: [0, 0.18, 1.122, 1], magara: [1, 0.3, 0.84, 0], kar: [0, 0.22, 1.26, 0], tatli: [0, 0.17, 1.189, 0], gok: [0, 0.23, 1.0, 1], kule: [1, 0.2, 0.89, 1], boss: [1, 0.15, 1, 2] };
 /* konuşma: aynı anda tek replik; yeni ipucu bekleyen eski ipucunun yerine geçer */
 async function speak(id) {
   const me = cur = { id, t: performance.now(), src: null };
@@ -63,9 +69,9 @@ const V = {
   tick() {                                                  // müzik: beş sesli Japon dizisi, konuşurken kısılır
     if (!ac || ac.state !== 'running' || !theme) return; const t = ac.currentTime;
     music.gain.setTargetAtTime(cur ? 0.16 : 0.5, t, 0.12);
-    const night = theme === 'bambu', st = night ? 0.27 : 0.2; if (next < t) next = t + 0.05;
-    const sc = night ? [220, 247, 262, 330, 349, 440, 494, 523] : [294, 330, 370, 440, 494, 587, 659, 740];
-    const mel = night ? [5, , 4, , 3, , 1, , 2, , 3, , 0, , , , 3, , 5, , 7, , 6, , 5, , 3, , 4, , , ,] : [3, , 5, 4, 3, , 1, , 2, , 3, , 5, , , , 6, , 5, 3, 4, , 3, , 2, 1, 0, , 1, , , ,];
+    const [night, st, key, alt] = MUS[theme] || MUS.kiraz; if (next < t) next = t + 0.05;
+    const sc = (night ? [220, 247, 262, 330, 349, 440, 494, 523] : [294, 330, 370, 440, 494, 587, 659, 740]).map(f => f * key);
+    const mel = alt === 1 ? (night ? [0, , 3, , 5, , 4, 3, 2, , 3, , 1, , , , 0, , 3, , 6, , 5, 4, 3, , 1, , 0, , , ,] : [0, 1, 3, , 5, , 3, , 4, , 3, 1, 0, , , , 3, 4, 5, , 7, , 5, , 6, 5, 3, , 1, , , ,]) : alt === 2 ? [0, 0, , 0, 3, , 2, , 0, 0, , 0, 5, , 4, , 0, 0, , 0, 3, , 2, , 5, 4, 3, 2, 0, , , ,] : night ? [5, , 4, , 3, , 1, , 2, , 3, , 0, , , , 3, , 5, , 7, , 6, , 5, , 3, , 4, , , ,] : [3, , 5, 4, 3, , 1, , 2, , 3, , 5, , , , 6, , 5, 3, 4, , 3, , 2, 1, 0, , 1, , , ,];
     while (next < t + 0.25) {
       const i = beat % 32, n = mel[i], v = Math.floor(beat / 32) % 3 === 2 ? 2 : 1;
       if (n !== undefined) { tone(sc[n] * v, night ? 0.9 : 0.42, { at: next, v: night ? 0.13 : 0.14, out: music }); if (night) tone(sc[n] * v * 2, 1.2, { at: next + st, v: 0.03, type: 'sine', out: music }); }

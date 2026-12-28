@@ -4,7 +4,7 @@
 const S = 8, STEP = 26, TH = 34;      // zemin örnek aralığı, duvar sayılan fark, tünel tavanı kalınlığı
 
 function builder() {
-  const L = { g: [], plats: [], blocks: [], caves: [], gongs: [], carrots: [], golds: [], foes: [], springs: [], lamps: [], says: [], boards: null, boss: null, start: 120 };
+  const L = { g: [], plats: [], blocks: [], caves: [], gongs: [], carrots: [], golds: [], foes: [], springs: [], lamps: [], says: [], pits: [], winds: [], ices: [], crystals: [], star: null, boards: null, boss: null, start: 120 };
   let y = 0; const later = [], X = () => L.g.length * S, n = dx => Math.round(dx / S);
   const b = {
     /* zemin */
@@ -12,7 +12,7 @@ function builder() {
     hill(dx, dy) { const y0 = y, m = n(dx); for (let i = 1; i <= m; i++) L.g.push(y0 + dy * (1 - Math.cos(Math.PI * i / m)) / 2); y = y0 + dy; return b; },
     kick(dx, dy) { const y0 = y, m = n(dx); for (let i = 1; i <= m; i++) L.g.push(y0 + dy * (i / m) ** 2); y = y0 + dy; return b; },
     step(dy) { y += dy; return b; },
-    pit(dx) { for (let i = 0; i < n(dx); i++) L.g.push(NaN); return b; },
+    pit(dx) { L.pits.push({ x1: X(), x2: X() + n(dx) * S, y }); for (let i = 0; i < n(dx); i++) L.g.push(NaN); return b; },
     // tünel: segs = [[baş, son, 'sert' | 'catlak']], arada kalan yerler açıktır. gizli: kırılana kadar içi görünmez
     tunnel(w, depth, segs, gizli) {
       const cave = { x1: X(), x2: X() + w, y, depth, hide: !!gizli }; L.caves.push(cave);
@@ -37,7 +37,20 @@ function builder() {
     lamp(off, h) { L.lamps.push({ x: X() + off, y: y - h }); return b; },
     say(id, off = 0) { L.says.push({ x: X() + off, id }); return b; },
     boards(off) { L.boards = { x: X() + off, hp: 3, y }; return b; },
-    boss(off, w) { L.boss = { a: X(), b: X() + w, x: X() + off, y }; return b; },
+    boss(off, w, kind = 'turp') { L.boss = { a: X(), b: X() + w, x: X() + off, y, kind }; return b; },
+    /* bölüm 3 ve sonrası */
+    swing(off, w, h, R, T = 3.4) { b.plat(off, w, h, 'sal', 2); const q = L.plats[L.plats.length - 1]; q.mv = { x: q.x1, y: q.y, R, T }; return b; },   // ipe asılı, sallanır
+    wind(off, w, h0, h1) { L.winds.push({ x1: X() + off, x2: X() + off + w, y1: y - h1, y2: y - h0 }); return b; },
+    updraft(h) { return b.wind(90, 225, -20, h + 110).col(Math.floor(h / 90), 210, 130, 90).flat(304).step(-h); },          // rüzgârla çıkılan uçurum
+    ice(off, w) { L.ices.push([X() + off, X() + off + w]); return b; },
+    crystal(off, h = 46) { L.crystals.push({ x: X() + off, y: y - h }); return b; },
+    kgate(off) { b.gate(off); L.blocks[L.blocks.length - 1].kr = true; return b; },
+    lily(k, w = 116, gap = 92) { for (let i = 0; i < k; i++) b.plat(gap + i * (w + gap), w, 4, 'yaprak', 2); return b.pit(gap + k * (w + gap)); },
+    jelly(k, w = 132, gap = 120) { for (let i = 0; i < k; i++) b.plat(gap + i * (w + gap), w, 4, 'jole').col(1, gap + i * (w + gap) + w / 2, 130); return b.pit(gap + k * (w + gap)); },
+    ramp(gold) { b.hill(640, 230).row(6, -520).flat(80).kick(240, -130).arc(6, 20, 350, 100); if (gold) b.gold(200, 230, 1); return b.step(120); },
+    gongs(k = 'dal') { return b.say('gong', 40).plat(80, 150, 125, k, 2).plat(270, 120, 235, 'kuru').plat(440, 170, 330, k, 2).gong(560, 385).gate(740).flat(960); },
+    secret() { return b.say('catlak', 120).flat(240).plat(110, 66, -112, 'dal').row(4, 230).block(430, 56, -230, -TH, 'tas').row(4, 520).gold(620, -140).tunnel(720, 230, [[0, 176, 'catlak'], [176, 720, 'sert']], 1).flat(260); },
+    star(off) { L.star = { x: X() + off, y: y - 62 }; return b; },
     done(meta) { for (const [list, x, h, extra] of later) list.push(Object.assign({ x, y: ground(L, x) - h }, extra)); return Object.assign(L, meta, { w: X() }); },
   };
   return b;
@@ -118,6 +131,163 @@ function level2() {
     .boss(620, 960).flat(960).flat(200)
     .done({ no: 2, name: 'Bambu ormanı', theme: 'bambu', belt: 2, skills: true });
 }
-const api = { S, STEP, TH, ground, platY, levels: [level1, level2] };
+/* ---------- Hikâye: Ay Feneri'nin Işığı ---------- */
+function level3() {                    // Fener Kasabası: çatılar, sallanan fenerler
+  return builder()
+    .say('kasaba', 60).flat(560).row(5, 0).flat(260)
+    .foe(120).foe(620, 'biber').foe(980).plat(80, 380, 120, 'cati', 5).plat(560, 420, 170, 'cati', 5).plat(300, 170, 290, 'bulut', 3).flat(1140)
+    .say('salla', -200).swing(150, 130, 20, 150).arc(5, 20, 380, 110).pit(424).flat(420)
+    .say('kestane', -220).foe(40, 'kestane').foe(300, 'kestane', 60).row(3, 420).flat(560)
+    .ramp(1).flat(520).foe(-120, 'biber').foe(120, 'lahana', 60).flat(360)
+    // çatı yolu yukarıda, sokak aşağıda; fenerlerden sallanarak altına
+    .spring(60).plat(170, 360, 230, 'cati', 5).swing(620, 120, 280, 130).plat(850, 360, 330, 'cati', 5).swing(1290, 120, 390, 120).gold(1500, 520).plat(1440, 150, 420, 'bulut', 2).foe(420).foe(760, 'kestane').foe(1160, 'biber').row(4, 900).flat(1640)
+    .arc(4, -30, 200, 80).pit(152).flat(380).foe(20, 'patlican').flat(280)
+    .gongs()
+    .swing(130, 130, 10, 120).pit(400).flat(240).swing(140, 130, 20, 140, 3).arc(5, 20, 400, 100).pit(440).flat(420)
+    .secret()
+    .hill(420, -150).row(4, -260).foe(100, 'kestane', 50).flat(280).hill(420, 150).flat(200)
+    .tower(260, 470).plat(490, 200, 440, 'bulut', 4).plat(740, 150, 300, 'bulut', 3).foe(700, 'lahana', 60).foe(1000).flat(1160)
+    .arc(6, 20, 380, 110).pit(400).flat(420).ramp().flat(560).foe(-60, 'biber').row(5, 40).flat(520)
+    .say('yildiz', -120).star(120).flat(480)
+    .done({ no: 3, name: 'Fener Kasabası', theme: 'kasaba', belt: 3, skills: true });
+}
+function level4() {                    // Nilüfer Gölü: batan yapraklar, kurbağalar
+  return builder()
+    .say('gol', 60).flat(520).row(4, 0).foe(140).flat(400)
+    .say('yaprak', -200).lily(2).flat(380).foe(0, 'patlican').flat(260)
+    .spring(100).plat(210, 200, 230, 'dal', 4).plat(470, 160, 340, 'dal', 3).move(700, 130, 400, 90, 0, 4).gold(960, 560).plat(900, 160, 470, 'dal', 2).foe(420).foe(800, 'kestane').foe(1000, 'biber').flat(1180)
+    .lily(3).flat(300).foe(-40, 'biber').flat(280)
+    .hill(400, -120).row(4, 20).foe(140, 'lahana', 60).flat(320).hill(400, 120).flat(180)
+    .move(140, 140, 20, 60, 0, 3.6).plat(420, 116, 4, 'yaprak', 2).pit(640).flat(360)
+    .ramp(1).flat(480).foe(-80, 'kestane').flat(260)
+    // iskele yolu: üstte tahtalar, altta tünel
+    .plat(240, 200, 130, 'dal', 3).plat(520, 200, 240, 'dal', 4).plat(800, 130, 240, 'kuru', 2).plat(1000, 200, 150, 'dal', 3).foe(700, 'biber').row(5, 260).foe(440).spring(1050).tunnel(1120, 216, [[168, 952, 'sert']]).flat(340)
+    .lily(2, 116, 100).flat(260).lily(2, 104, 110).flat(320).foe(-60, 'patlican').flat(300)
+    .gongs()
+    .say('fener', -80).lamp(150, 110).lamp(390, 190).arc(4, 190, 170, 170).plat(240, 150, 30, 'dal').pit(620).flat(400)
+    .spring(140).plat(240, 180, 250, 'dal', 3).plat(480, 160, 370, 'kuru', 2).plat(700, 200, 470, 'dal', 4).gold(800, 580).foe(380, 'lahana', 60).foe(760, 'kestane').flat(1080)
+    .lily(4, 124, 84).flat(420).hill(360, -110).foe(80).flat(200).hill(360, 110).row(5, -300).flat(300)
+    .ramp().flat(520).foe(-40, 'biber').flat(400)
+    .say('yildiz', -120).star(140).flat(500)
+    .done({ no: 4, name: 'Nilüfer Gölü', theme: 'gol', belt: 3, skills: true, liquid: 'su' });
+}
+function level5() {                    // Rüzgâr Tepesi: kulakla süzülünce rüzgâr yükseltir
+  return builder()
+    .say('tepe', 60).flat(560).row(5, 0).foe(120).flat(420)
+    .say('ruzgar', -140).updraft(230).flat(360).foe(0, 'biber').flat(320)
+    .wind(190, 180, -80, 260).col(3, 280, 100, 70).pit(560).flat(360)
+    .ramp(1).flat(480).foe(-60, 'kestane').foe(160).flat(400)
+    .updraft(330).flat(260).row(4, -80).foe(80, 'lahana', 60).flat(360)
+    // bulutların üstünde uzun süzülüş
+    .wind(100, 170, -20, 470).plat(320, 160, 330, 'bulut', 3).move(620, 130, 370, 90, 0, 4).plat(860, 160, 430, 'bulut', 3).wind(1060, 150, 0, 560).plat(1240, 170, 540, 'bulut', 3).gold(1325, 640).foe(520).foe(900, 'biber').foe(1180, 'kestane').flat(1480)
+    .hill(480, 200).row(5, -400).flat(240).wind(160, 160, -80, 240).wind(480, 160, -80, 300).col(3, 560, 100, 70).pit(800).flat(380)
+    .gongs('bulut')
+    .tower(260, 470).plat(490, 200, 440, 'bulut', 4).plat(740, 150, 300, 'bulut', 3).foe(700, 'biber').foe(960, 'lahana', 60).flat(1160)
+    .hill(400, 160).flat(200).foe(60, 'patlican').flat(260)
+    .plat(60, 130, 30, 'kuru').plat(260, 130, 50, 'kuru').arc(6, 20, 400, 90).pit(440).flat(360)
+    .secret()
+    .updraft(280).flat(240).updraft(280).row(4, 40).flat(420).foe(-40, 'biber').flat(300)
+    .ramp().flat(480).ramp().flat(520).foe(-80, 'kestane').flat(340)
+    .say('yildiz', -120).star(140).flat(500)
+    .done({ no: 5, name: 'Rüzgâr Tepesi', theme: 'ruzgar', belt: 4, skills: true });
+}
+function level6() {                    // Kristal Mağara: karanlık, vurunca yanan kristaller, Uykucu Köstebek
+  return builder()
+    .say('magara', 60).crystal(420).say('kristal', 260).flat(560).row(4, 0).foe(200).flat(420)
+    .say('kkapi', -60).crystal(140).plat(300, 180, 130, 'dal', 3).crystal(390, 190).foe(520, 'biber').kgate(760).flat(960)
+    .crystal(-40).arc(4, -30, 200, 80).pit(152).flat(360).foe(40, 'patlican').crystal(200).flat(320)
+    .hill(420, 160).crystal(60).foe(200, 'kestane').flat(420).step(-56).row(3, 40).flat(240).step(-56).crystal(80).flat(300)
+    .plat(80, 130, 40, 'kuru').plat(290, 130, 40, 'dal', 2).crystal(355, 110).plat(500, 120, 40, 'kuru').pit(680).crystal(60).flat(420)
+    // üç kristalli kapı, biri kulede
+    .crystal(120).tower(320, 440).crystal(431, 330).plat(560, 200, 400, 'dal', 4).gold(660, 480).plat(820, 160, 280, 'dal', 3).crystal(900, 340).foe(760).foe(980, 'lahana', 60).kgate(1240).flat(1440)
+    .ramp(1).crystal(80).flat(480).foe(-60, 'biber').flat(300)
+    .lamp(160, 110).lamp(400, 190).arc(4, 200, 170, 170).plat(250, 150, 30, 'dal').pit(620).crystal(80).flat(420)
+    .plat(120, 160, 130, 'dal', 2).plat(340, 150, 250, 'dal', 2).crystal(415, 310).plat(560, 160, 370, 'dal', 2).gold(640, 460).crystal(700).foe(520, 'kestane').foe(860, 'biber').kgate(1060).flat(1280)
+    .foe(100, 'patlican').hill(420, -140).crystal(60).flat(240).hill(420, 140).crystal(120).flat(360).row(5, -260)
+    .crystal(300).flat(420)
+    .crystal(120, 120).crystal(840, 120).boss(560, 960, 'kostebek').flat(960).flat(200)
+    .done({ no: 6, name: 'Kristal Mağara', theme: 'magara', belt: 4, skills: true, dark: true });
+}
+function level7() {                    // Karlı Dağ: kaygan buz, uzun kayışlar
+  return builder()
+    .say('dag', 60).flat(560).row(4, 0).foe(140).flat(420)
+    .say('buz', -160).ice(0, 700).foe(420, 'biber').flat(700).flat(200)
+    .say('kay', -40).ice(0, 1500).hill(1300, 420).row(12, -1200).flat(200).kick(240, -130).arc(6, 20, 380, 100).gold(200, 235, 1).step(120).flat(520)
+    .foe(-60, 'lahana', 60).flat(260)
+    .plat(120, 140, 20, 'buz', 2).plat(360, 140, 40, 'buz', 2).pit(600).flat(380)
+    .spring(60).plat(170, 190, 230, 'dal', 3).plat(440, 160, 330, 'buz', 3).plat(700, 160, 430, 'buz', 3).plat(940, 130, 330, 'kuru', 2).gold(780, 530).foe(420).foe(760, 'kestane').foe(1040, 'biber').flat(1220)
+    .arc(4, -30, 200, 80).pit(152).ice(0, 500).flat(500).foe(40, 'patlican').flat(200)
+    .tower(260, 470).plat(490, 200, 440, 'dal', 4).plat(740, 150, 300, 'buz', 3).foe(700, 'biber').foe(980, 'lahana', 60).flat(1160)
+    .gongs()
+    .ice(0, 1240).hill(500, 180).hill(240, -60).hill(500, 200).row(8, -900).flat(240)
+    .plat(60, 130, 30, 'kuru').plat(260, 130, 50, 'buz').arc(6, 20, 400, 90).pit(440).flat(400)
+    .updraft(260).ice(100, 420).flat(620).foe(-60, 'kestane').flat(240)
+    .move(150, 140, 20, 80, 0, 3.6).plat(470, 140, 30, 'buz', 2).pit(720).flat(360)
+    .hill(360, -120).foe(100, 'biber').flat(300).hill(360, 120).spring(100).plat(200, 170, 250, 'dal', 3).plat(440, 160, 370, 'buz', 2).gold(520, 470).foe(560, 'kestane').flat(900)
+    .ice(0, 2100).hill(1900, 620).row(14, -1700).flat(200).kick(240, -130).arc(7, 20, 420, 110).step(120).flat(700).row(4, -300).flat(240)
+    .say('yildiz', -120).star(140).flat(500)
+    .done({ no: 7, name: 'Karlı Dağ', theme: 'kar', belt: 5, skills: true });
+}
+function level8() {                    // Tatlı Diyarı: jöleler, eriyen çikolata
+  return builder()
+    .say('tatli', 60).flat(560).row(5, 0).foe(140).flat(420)
+    .say('jole', -160).plat(80, 140, 44, 'jole').col(2, 150, 160, 70).plat(320, 180, 230, 'dal', 3).foe(500, 'biber').flat(720)
+    .jelly(2).flat(380).foe(20, 'patlican').flat(260)
+    .say('cikolata', -120).plat(70, 120, 20, 'kuru', 1).plat(240, 120, 40, 'kuru', 1).plat(410, 120, 20, 'kuru', 1).pit(600).flat(360)
+    // jöle merdiveni
+    .plat(60, 130, 44, 'jole').plat(280, 130, 190, 'jole').plat(500, 130, 330, 'jole').plat(720, 180, 470, 'dal', 4).gold(810, 580).plat(960, 160, 330, 'dal', 3).foe(480).foe(860, 'kestane').foe(1060, 'lahana', 60).flat(1220)
+    .ramp(1).flat(460).foe(-60, 'biber').flat(300)
+    .jelly(3).flat(340).foe(-20).flat(240)
+    .gongs()
+    .hill(400, -140).foe(100, 'kestane', 50).row(4, 20).flat(300).hill(400, 140).flat(180)
+    .plat(80, 120, 20, 'kuru', 1).plat(260, 130, 10, 'jole').plat(480, 120, 60, 'kuru', 1).pit(680).flat(360)
+    .secret()
+    .tower(260, 520).plat(490, 200, 500, 'dal', 4).plat(760, 130, 330, 'jole').foe(660, 'lahana', 60).foe(960, 'biber').flat(1160)
+    .lamp(150, 110).lamp(400, 190).arc(4, 190, 170, 170).plat(240, 150, 30, 'jole').pit(640).flat(400)
+    .updraft(280).flat(320).foe(-20, 'patlican').row(4, 0).flat(260)
+    .jelly(2, 120, 130).flat(260).jelly(2, 120, 130).flat(400)
+    .ramp().flat(520).foe(-60, 'kestane').row(6, 40).flat(440)
+    .say('yildiz', -120).star(140).flat(500)
+    .done({ no: 8, name: 'Tatlı Diyarı', theme: 'tatli', belt: 5, skills: true, liquid: 'cikolata' });
+}
+function level9() {                    // Bulut Sarayı: öğrenilen her şey bir arada
+  return builder()
+    .say('saray', 60).flat(520).row(4, 0).foe(140, 'kestane').flat(420)
+    .updraft(280).flat(300).swing(150, 130, 20, 150).arc(5, 20, 420, 110).pit(464).flat(360)
+    .foe(-40, 'lahana', 60).flat(260).jelly(2).flat(360)
+    .ice(0, 1100).hill(900, 300).row(8, -760).flat(200).kick(240, -130).arc(6, 20, 360, 100).gold(200, 235, 1).step(120).flat(480).foe(-40, 'biber').flat(240)
+    .wind(100, 170, -20, 420).plat(320, 160, 300, 'bulut', 3).swing(620, 120, 330, 120).plat(860, 150, 380, 'kuru', 2).plat(1060, 170, 470, 'bulut', 3).gold(1145, 570).foe(480).foe(820, 'kestane').foe(1120, 'biber').flat(1340)
+    .lily(3).flat(320).foe(-20, 'patlican').flat(260)
+    .crystal(140).plat(300, 180, 130, 'bulut', 3).crystal(390, 190).plat(540, 160, 250, 'bulut', 3).crystal(620, 310).foe(560, 'lahana', 60).kgate(840).flat(1040)
+    .plat(70, 120, 20, 'kuru', 1).wind(260, 170, -80, 300).plat(520, 130, 60, 'buz', 2).pit(760).flat(380)
+    .tower(260, 560).lamp(371, 620).plat(490, 200, 560, 'bulut', 5).plat(760, 160, 420, 'bulut', 3).plat(960, 160, 270, 'bulut', 3).gold(840, 540).foe(640, 'biber').foe(980, 'kestane').flat(1200)
+    .lamp(150, 110).lamp(390, 190).arc(4, 190, 170, 170).plat(240, 150, 30, 'bulut').pit(620).flat(380)
+    .gongs('bulut')
+    .updraft(300).flat(240).updraft(300).flat(360).foe(-40, 'kestane').flat(260)
+    .jelly(1).flat(240).swing(140, 130, 20, 140, 3).pit(440).flat(240).lily(2).flat(420)
+    .ramp().flat(520).foe(-60, 'lahana', 60).foe(140, 'biber').row(5, 40).flat(460)
+    .say('yildiz', -120).star(140).flat(500)
+    .done({ no: 9, name: 'Bulut Sarayı', theme: 'gok', belt: 6, skills: true });
+}
+function level10() {                   // Gaga'nın Kulesi: hep yukarı, en tepede Karga Gaga
+  return builder()
+    .say('kule', 60).flat(560).row(4, 0).foe(140, 'biber').flat(420)
+    .updraft(300).flat(260).foe(-20, 'kestane').flat(300)
+    .swing(150, 130, 20, 150).pit(440).flat(260).step(-56).flat(240).step(-56).row(3, 40).flat(300)
+    .spring(100).plat(200, 180, 240, 'dal', 3).swing(500, 120, 330, 120).plat(720, 180, 420, 'dal', 4).gold(810, 530).foe(420, 'lahana', 60).foe(800, 'biber').flat(1060)
+    .updraft(360).crystal(200).plat(320, 180, 130, 'dal', 3).crystal(410, 190).foe(560, 'kestane').kgate(760).flat(960)
+    .plat(70, 120, 20, 'kuru', 1).plat(270, 120, 60, 'kuru', 1).plat(470, 130, 30, 'jole').pit(720).flat(340)
+    .tower(260, 560).plat(490, 200, 520, 'dal', 4).plat(740, 160, 640, 'dal', 3).wind(600, 130, 500, 760).gold(820, 750).foe(640).foe(940, 'lahana', 60).flat(1160)
+    .updraft(300).flat(300).foe(-20, 'patlican').flat(240)
+    .lamp(150, 110).lamp(390, 190).arc(4, 190, 170, 170).plat(240, 150, 30, 'dal').pit(620).flat(360)
+    .gongs()
+    .hill(400, -160).row(4, 20).foe(140, 'kestane', 50).flat(320).hill(500, -200).flat(260)
+    .swing(140, 130, 10, 130).wind(480, 160, -80, 280).pit(760).flat(380)
+    .updraft(340).flat(260).updraft(300).flat(200).ramp(1).flat(420).foe(-60, 'biber').flat(300)
+    .updraft(320).row(6, 40).flat(520)
+    .boss(620, 1000, 'karga').flat(1000).flat(260)
+    .done({ no: 10, name: "Gaga'nın Kulesi", theme: 'kule', belt: 7, skills: true });
+}
+const api = { S, STEP, TH, ground, platY, levels: [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10] };
 if (typeof module !== 'undefined') module.exports = api; else root.Levels = api;
 })(typeof window !== 'undefined' ? window : globalThis);

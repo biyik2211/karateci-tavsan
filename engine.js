@@ -15,7 +15,7 @@ function createWorld(L, up = {}) {
     safe: { x: L.start, y }, prev: { j: false, k: false },
     items: cp(L.carrots), gold: cp(L.golds), says: cp(L.says), gongs: L.gongs.map(g => ({ ...g, t: 9 })),
     foes: L.foes.map((f, i) => ({ ...f, x0: f.x, y0: f.y, dir: i % 2 ? 1 : -1, look: -1, turn: 0, t: i * 0.7, dead: 0 })),
-    springs: L.springs.map(s => ({ ...s, t: 9 })), lamps: L.lamps.map(s => ({ ...s, t: 9 })),
+    springs: L.springs.map(s => ({ ...s, t: 9 })), lamps: L.lamps.map(s => ({ ...s, t: 9 })), crystals: L.crystals.map(s => ({ ...s, t: 9 })), drops: [],
     boards: L.boards && { ...L.boards, hitId: -1, t: 9 },
     boss: L.boss && { ...L.boss, x0: L.boss.x, y0: L.boss.y, hp: 3, st: 'uyku', t: 0, n: 0, hitId: -1, active: false, dir: -1, told: {} } };
 }
@@ -70,7 +70,13 @@ function step(w, inp, dt) {
 
   // hareketli ve çürük platformlar
   for (const q of L.plats) {
-    if (q.mv) { const a = Math.sin(w.t * Math.PI * 2 / q.mv.T), nx = q.mv.x + q.mv.dx * a, ny = q.mv.y + q.mv.dy * a, dx = nx - q.x1, dy = ny - q.y; q.x1 += dx; q.x2 += dx; q.y = ny; q.dy = dy; if (p.surf === q) { p.x += dx; p.y += dy; } }
+    if (q.mv) { const m = q.mv, a = Math.sin(w.t * Math.PI * 2 / m.T), nx = m.R ? m.x + Math.sin(a * 0.75) * m.R : m.x + m.dx * a, ny = m.R ? m.y + (Math.cos(a * 0.75) - 1) * m.R : m.y + m.dy * a, dx = nx - q.x1, dy = ny - q.y; q.x1 += dx; q.x2 += dx; q.y = ny; q.dy = dy; if (p.surf === q) { p.x += dx; p.y += dy; } }
+    if (q.sq > 0) q.sq -= dt * 2;
+    if (q.kind === 'yaprak') {                              // nilüfer: üstünde durdukça batar, boşken yükselir
+      q.y0 ??= q.y; const on = p.surf === q, old = q.y;
+      if (q.gone > 0) { q.gone -= dt; q.y = q.y0; q.dy = 0; }
+      else { q.y = on ? q.y + 52 * dt : Math.max(q.y0, q.y - 70 * dt); q.dy = q.y - old; if (on) p.y = q.y; if (q.y > q.y0 + 62) { q.gone = 1.6; w.ev.push({ e: 'splash', x: (q.x1 + q.x2) / 2, y: q.y }); if (on) { p.on = false; p.surf = null; } } }
+    }
     if (q.kind === 'kuru') {
       if (q.gone > 0) { q.gone -= dt; q.st = 0; } else if (p.surf === q || q.st > 0) { q.st = (q.st || 0) + dt; if (q.st > 0.6) { q.gone = 2.4; q.st = 0; w.ev.push({ e: 'crumble', x: (q.x1 + q.x2) / 2, y: q.y }); if (p.surf === q) { p.on = false; p.surf = null; } } }
     }
@@ -90,16 +96,18 @@ function step(w, inp, dt) {
     p.vy = -620; p.dj = false; p.buf = 0; p.spr = p.fly = false; p.atk = null; w.ev.push({ e: 'djump', x: p.x, y: p.y });
   }
   if (p.on) p.dj = true;
-  p.glide = !!(L.skills && !p.on && inp.j && p.vy > 60 && !p.atk && play);
+  const wind = L.winds.find(q => p.x > q.x1 && p.x < q.x2 && p.y > q.y1 && p.y < q.y2);
+  p.glide = !!(L.skills && !p.on && inp.j && (p.vy > 60 || wind && p.vy > -380) && !p.atk && play);
   p.slide = false;
 
   const ox = p.x, oy = p.y;
   if (p.on) {
     const n = Math.hypot(1, p.slope), free = p.atk === 'kayan' || p.atk === 'ejder';
-    let v = p.gs;
+    const ice = p.surf ? p.surf.kind === 'buz' : L.ices.some(r => p.x > r[0] && p.x < r[1]), [acc, skid, fric] = ice ? [650, 620, 210] : [K.acc, K.skid, K.fric];
+    let v = p.gs; p.ice = ice;
     if (!free) {
-      if (dir) { if (v * dir < 0) v += dir * K.skid * dt; else if (Math.abs(v) < K.run) v = dir * Math.min(K.run, Math.abs(v) + K.acc * dt); else v -= Math.sign(v) * 90 * dt; }
-      else v -= Math.sign(v) * Math.min(Math.abs(v), K.fric * dt);
+      if (dir) { if (v * dir < 0) v += dir * skid * dt; else if (Math.abs(v) < K.run) v = dir * Math.min(K.run, Math.abs(v) + acc * dt); else v -= Math.sign(v) * (ice ? 25 : 90) * dt; }
+      else v -= Math.sign(v) * Math.min(Math.abs(v), fric * dt);
     }
     if (dir || free || Math.abs(v) > 60) v += p.slope / n * (p.slope * v > 0 ? 1250 : 520) * dt;   // yokuş aşağı hızlanır
     v = Math.max(-K.top, Math.min(K.top, v));
@@ -110,7 +118,8 @@ function step(w, inp, dt) {
     else p.vx -= Math.sign(p.vx) * Math.min(Math.abs(p.vx), 260 * dt);
     const held = inp.j && p.vy < 0 && !p.spr;
     if (!inp.j && !p.spr && p.hurt <= 0 && p.vy < -260 && p.coy <= 0 && !p.fly) p.vy += 2600 * dt;   // tuşu erken bırakınca alçak zıplar
-    if (p.wallT > 0.05 && dir === p.wall && p.vy > 120 && !p.atk) { p.slide = true; p.vy = 120; }
+    if (p.glide && wind) p.vy += (-360 - p.vy) * Math.min(1, dt * 6);
+    else if (p.wallT > 0.05 && dir === p.wall && p.vy > 120 && !p.atk) { p.slide = true; p.vy = 120; }
     else p.vy = Math.min(p.glide ? 165 : K.fall, p.vy + (p.atk === 'ucan' ? 900 : held ? K.gHold : K.g) * dt);
   }
   p.x += p.vx * dt; p.y += p.vy * dt;
@@ -155,6 +164,8 @@ function step(w, inp, dt) {
     }
     if (land && land.catlak && p.atk === 'gok') {          // göktaşı tekmesi çatlak zemini kırar
       land.gone = Infinity; land.cave.hide = false; p.atk = null; p.airKick = true; p.vy = 200; w.ev.push({ e: 'break', x: p.x, y: ly });
+    } else if (land && land.kind === 'jole') {
+      p.y = ly; p.vy = inp.j ? -980 : -720; p.spr = true; p.fly = false; p.airKick = p.dj = true; p.atk = null; land.sq = 1; w.ev.push({ e: 'jole', x: p.x, y: ly });
     } else if (land) {
       p.surf = land === 'g' ? null : land; p.y = ly; p.slope = slopeAt(L, p.surf, p.x);
       const n = Math.hypot(1, p.slope); p.gs = (p.vx + p.vy * p.slope * 0.6) / n; p.gs = Math.max(-K.top, Math.min(K.top, p.gs));
@@ -171,7 +182,9 @@ function step(w, inp, dt) {
     if (ok) for (const f of w.foes) if (!f.dead && Math.abs(f.x0 - p.x) < f.r + 90) ok = false;
     if (ok) w.safe = { x: p.x, y: p.y };
   }
-  if (p.y > lowest(L, p.x) + 420) {
+  const wet = L.liquid && L.pits.some(q => p.x > q.x1 && p.x < q.x2 && p.y > q.y + 95);      // göl ve çikolata: hemen sıçrayıp çıkar
+  if (wet) w.ev.push({ e: 'splash', x: p.x, y: p.y - 20 });
+  if (wet || p.y > lowest(L, p.x) + 420) {
     Object.assign(p, { x: w.safe.x, y: w.safe.y, vx: 0, vy: 0, gs: 0, on: true, surf: null, slope: slopeAt(L, null, w.safe.x), atk: null, inv: 1.5, hurt: 0, spr: false, fly: false, airKick: true, ch: 0, wallT: 0, lock: 0 });
     w.falls++; w.ev.push({ e: 'fall' });
   }
@@ -195,10 +208,16 @@ function step(w, inp, dt) {
     s.t += dt;
     if (s.t > 0.6 && hits(p, s.x, s.y, 30)) {
       s.t = 0; w.ev.push({ e: 'gong', x: s.x, y: s.y });
-      const d = L.blocks.filter(o => o.type === 'kapi' && !o.gone && o.x1 > s.x).sort((a, b) => a.x1 - b.x1)[0];
+      const d = L.blocks.filter(o => o.type === 'kapi' && !o.kr && !o.gone && o.x1 > s.x).sort((a, b) => a.x1 - b.x1)[0];
       if (d && !s.done) { s.done = true; d.gone = true; d.openT = w.t; w.ev.push({ e: 'say', id: 'kapi' }); }
     }
   }
+  for (const s of w.crystals) {                             // kristal yanar; kapıdan öncekilerin hepsi yanınca kapı açılır
+    s.t += dt; if (s.on || !hits(p, s.x, s.y, 28)) continue;
+    s.on = true; s.t = 0; w.ev.push({ e: 'crystal', x: s.x, y: s.y }); let from = -1;
+    for (const d of L.blocks.filter(o => o.kr)) { if (!d.gone && w.crystals.every(q => q.on || q.x < from || q.x > d.x1)) { d.gone = true; d.openT = w.t; w.ev.push({ e: 'say', id: 'kapi' }); } from = d.x1; }
+  }
+  if (L.star && w.mode === 'play' && Math.abs(L.star.x - p.x) < 44 && p.y > L.star.y - 60 && p.y - 60 < L.star.y + 20) { w.starT = w.t; w.ev.push({ e: 'star', x: L.star.x, y: L.star.y }); win(w); }
   for (const o of L.blocks) if (o.type === 'tas' && !o.gone) {
     const x = (o.x1 + o.x2) / 2;
     if (p.atk === 'ejder' && hits(p, x, Math.max(o.y1, Math.min(o.y2, p.y - 30)), 28)) { o.gone = true; w.ev.push({ e: 'break', x, y: (o.y1 + o.y2) / 2 }); }
@@ -247,21 +266,27 @@ function foes(w, dt) {
       continue;
     }
     if (Math.abs(f.x - p.x) < r + 14 && p.y > cy - r && p.y - 58 < cy + r && w.mode === 'play') {
-      if (p.vy > 40 && !p.on && p.y < cy + 14) { foeOut(w, f, 'stomp'); p.vy = -560; p.spr = true; p.airKick = true; }
+      if (f.kind !== 'kestane' && p.vy > 40 && !p.on && p.y < cy + 14) { foeOut(w, f, 'stomp'); p.vy = -560; p.spr = true; p.airKick = true; }
       else hurt(w, f.x);
     }
   }
 }
 
-// Koca Turp: 3 can. 1. tur zıplar, 2. turda yere vurunca dalga çıkarır, 3. turda yuvarlanıp duvara çarpar
+const FIRST = { turp: 'turp', kostebek: 'k_1', karga: 'g_5' };
+// Hepsinin 3 canı var, sadece sersemken canı gider.
+// Koca Turp: 1. tur zıplar, 2. turda yere vurunca dalga çıkarır, 3. turda yuvarlanıp duvara çarpar
 function stepBoss(w, dt) {
   const b = w.boss, p = w.p;
   b.t += dt;
+  for (const q of w.drops) { q.vy = Math.min(340, q.vy + 700 * dt); q.y += q.vy * dt; if (Math.abs(q.x - p.x) < 28 && Math.abs(q.y - (p.y - 30)) < 40) { q.y = 1e9; hurt(w, q.x); } }
+  w.drops = w.drops.filter(q => q.y < b.y0 && w.mode === 'play');
   for (const q of w.waves) { q.x += q.d * 270 * dt; q.t += dt; if (Math.abs(q.x - p.x) < 24 && p.y > b.y0 - 30) hurt(w, q.x); }
   w.waves = w.waves.filter(q => q.x > b.a + 10 && q.x < b.b - 10 && w.mode === 'play');
   const go = st => { b.st = st; b.t = 0; }, say = id => { if (!b.told[id]) { b.told[id] = 1; w.ev.push({ e: 'say', id }); } };
-  if (!b.active) { if (p.x > b.a + 110) { b.active = true; go('laf'); b.wait = 2.6; w.ev.push({ e: 'say', id: 'turp' }); } return; }
+  if (!b.active) { if (p.x > b.a + 110) { b.active = true; go('laf'); b.wait = 2.6; w.ev.push({ e: 'say', id: FIRST[b.kind] }); } return; }
   if (b.st === 'yenildi') return;
+  if (b.kind === 'kostebek') return mole(w, b, p, dt, go, say);
+  if (b.kind === 'karga') return crow(w, b, p, dt, go, say);
   if (b.st !== 'acit' && b.st !== 'yuvar') b.dir = p.x < b.x ? -1 : 1;
   const help = Math.min(3, w.hits * 0.4), lo = b.a + 90, hi = b.b - 90;                 // çok darbe alana daha uzun fırsat
   if (b.st === 'laf' && b.t > b.wait) { go('cok'); b.n = 0; }
@@ -282,10 +307,56 @@ function stepBoss(w, dt) {
   else if (b.st === 'sersem' && b.t > 3.4 + help) { go('laf'); b.wait = 0.5; }
   else if (b.st === 'acit') { b.x = Math.max(lo, Math.min(hi, b.x + b.dir * -150 * dt)); if (b.t > 1) { go('laf'); b.wait = 0.6; } }
 
-  const roll = b.st === 'yuvar', hgt = roll ? 84 : 112, cy = b.y - hgt / 2, open = b.st === 'sersem';
+  const roll = b.st === 'yuvar'; bossBody(w, b, p, go, roll ? 84 : 112, roll ? 50 : 58);
+}
+// Uykucu Köstebek: toprağın altından gelir, kabarıp fırlar, sonra esner. Her turda bir kez daha fazla fırlar
+function mole(w, b, p, dt, go, say) {
+  const lo = b.a + 90, hi = b.b - 90, clamp = x => Math.max(lo, Math.min(hi, x));
+  if (b.st !== 'acit') b.dir = p.x < b.x ? -1 : 1;
+  if (b.st === 'laf' && b.t > b.wait) { go('kaz'); b.n = 0; say('kabar'); }
+  else if (b.st === 'kaz') { b.y = b.y0 + 130; b.x = clamp(b.x + Math.sign(p.x - b.x) * Math.min(330 * dt, Math.abs(p.x - b.x))); if (b.t > 1.3 && (Math.abs(p.x - b.x) < 60 || b.t > 2.4)) go('kabar'); }
+  else if (b.st === 'kabar' && b.t > (b.hp === 1 ? 0.5 : 0.65)) { go('cik'); w.ev.push({ e: 'boom', x: b.x, y: b.y0 }); }
+  else if (b.st === 'cik') {
+    const t = Math.min(1, b.t / 0.75); b.y = b.y0 + 130 * Math.max(0, 1 - t * 5) - 150 * 4 * t * (1 - t);
+    if (t >= 1) {
+      b.y = b.y0; b.n++; w.ev.push({ e: 'boom', x: b.x, y: b.y });
+      if (b.hp === 1) for (const d of [-1, 1]) w.waves.push({ x: b.x + d * 60, d, t: 0 });
+      if (b.n >= 4 - b.hp) { go('sersem'); say('esne'); } else go('kaz');
+    }
+  }
+  else if (b.st === 'sersem' && b.t > 3.2 + Math.min(3, w.hits * 0.4)) { go('laf'); b.wait = 0.4; }
+  else if (b.st === 'acit') { b.x = clamp(b.x - b.dir * 150 * dt); if (b.t > 1) { go('laf'); b.wait = 0.4; } }
+  if (b.st !== 'kaz' && b.st !== 'kabar') bossBody(w, b, p, go, 92, 52);
+}
+// Karga Gaga: tepeden dalar, gagası yere saplanır. 2. turda taş bırakır, 3. turda iki kez dalar ve dalga çıkarır
+function crow(w, b, p, dt, go, say) {
+  const lo = b.a + 90, hi = b.b - 90, clamp = x => Math.max(lo, Math.min(hi, x)), top = b.y0 - 225;
+  if (b.st !== 'acit' && b.st !== 'dal' && b.st !== 'sersem') b.dir = p.x < b.x ? -1 : 1;
+  if (b.st === 'laf') { b.y += (top - b.y) * Math.min(1, dt * 4); if (b.t > b.wait) { go('uc'); b.n = 0; b.drop = 0.4; } }
+  else if (b.st === 'uc') {
+    b.y = top + Math.sin(b.t * 5) * 14; b.x = clamp(b.x + Math.sign(p.x - b.x) * Math.min(270 * dt, Math.abs(p.x - b.x)));
+    if (b.hp <= 2 && (b.drop -= dt) <= 0) { b.drop = 0.62; w.drops.push({ x: b.x, y: b.y - 10, vy: 0 }); }
+    if (b.t > (b.hp === 3 ? 1.7 : 2.3)) { go('nisan'); say('dalis'); }
+  }
+  else if (b.st === 'nisan' && b.t > 0.55) { b.fx = b.x; b.fy = b.y; b.tx = clamp(p.x); b.dir = b.tx < b.x ? -1 : 1; go('dal'); }
+  else if (b.st === 'dal') {
+    const t = Math.min(1, b.t / 0.5); b.x = b.fx + (b.tx - b.fx) * t; b.y = b.fy + (b.y0 - b.fy) * t * t;
+    if (t >= 1) {
+      b.n++; w.ev.push({ e: 'boom', x: b.x, y: b.y0 });
+      if (b.hp === 1) for (const d of [-1, 1]) w.waves.push({ x: b.x + d * 60, d, t: 0 });
+      if (b.n >= (b.hp === 1 ? 2 : 1)) { go('sersem'); say('sapla'); } else go('kalk');
+    }
+  }
+  else if (b.st === 'kalk') { b.y += (top - b.y) * Math.min(1, dt * 5); if (b.t > 0.7) { go('uc'); b.drop = 0.4; } }
+  else if (b.st === 'sersem' && b.t > 3.2 + Math.min(3, w.hits * 0.4)) { b.n = 0; go('kalk'); }
+  else if (b.st === 'acit') { b.y += (top - b.y) * Math.min(1, dt * 2); if (b.t > 0.9) { go('laf'); b.wait = 0.4; } }
+  bossBody(w, b, p, go, 78, 48);
+}
+function bossBody(w, b, p, go, hgt, wid) {
+  const cy = b.y - hgt / 2, open = b.st === 'sersem';
   const pop = () => {
     b.hp--; w.ev.push({ e: 'bosshit', hp: b.hp, x: b.x, y: cy });
-    if (b.hp <= 0) { go('yenildi'); win(w); } else { b.dir = p.x < b.x ? -1 : 1; go('acit'); }
+    if (b.hp <= 0) { go('yenildi'); b.y = b.y0; win(w); } else { b.dir = p.x < b.x ? -1 : 1; go('acit'); }
     p.inv = Math.max(p.inv, 0.8);
   };
   if (p.atk && b.hitId !== p.atkId && hits(p, b.x, cy, 46)) {
@@ -293,7 +364,7 @@ function stepBoss(w, dt) {
     if (open) { pop(); return; }
     if (b.st !== 'acit') { w.ev.push({ e: 'tink', x: (b.x + p.x) / 2, y: cy }); p.gs = p.vx = -p.face * 260; p.atk = null; p.inv = Math.max(p.inv, 0.35); }
   }
-  if (Math.abs(b.x - p.x) < (roll ? 50 : 58) && p.y > b.y - hgt && p.y - 58 < b.y) {
+  if (Math.abs(b.x - p.x) < wid && p.y > b.y - hgt && p.y - 58 < b.y) {
     if (!p.on && p.vy > 40 && p.y < b.y - hgt / 2) { p.vy = -600; p.spr = true; p.airKick = p.dj = true; if (open) pop(); else w.ev.push({ e: 'tink', x: p.x, y: p.y }); }
     else if (!open && b.st !== 'acit') hurt(w, b.x);
   }
@@ -311,7 +382,7 @@ function slopeAt(L, s, x) {
 }
 function lowest(L, x) {             // yakındaki en alçak zemin
   let m = -1e9; const i = Math.floor(x / S);
-  for (let k = Math.max(0, i - 60); k < Math.min(L.g.length, i + 60); k++) if (L.g[k] > m) m = L.g[k];
+  for (let r = 60; m < -1e8 && r < 4000; r *= 2) for (let k = Math.max(0, i - r); k < Math.min(L.g.length, i + r); k++) if (L.g[k] > m) m = L.g[k];
   return m;
 }
 const api = { S, K, TH, MOVES, ground, platY, levels, createWorld, step, lowest };

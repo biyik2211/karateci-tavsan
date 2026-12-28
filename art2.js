@@ -5,8 +5,8 @@ const A = Art, { INK, TAU, THEME, line, oval, star, rr, hash } = A, TH = Engine.
 const ink = th => THEME[th].ink, box = (c, x, y, w, h, r, f, s, lw = 3) => { rr(c, x, y, w, h, r); c.fillStyle = f; c.fill(); if (s) { c.lineWidth = lw; c.strokeStyle = s; c.stroke(); } };
 
 A.caveBack = (c, v, th) => {
-  c.fillStyle = th === 'kiraz' ? '#a9805f' : '#0e2233'; c.fillRect(v.x1, v.y, v.x2 - v.x1, v.depth + 10);
-  c.fillStyle = th === 'kiraz' ? '#9a7253' : '#12304a'; for (let x = v.x1 + 40; x < v.x2 - 30; x += 74) { const h = hash(x); c.beginPath(); c.ellipse(x + h * 20, v.y + 70 + h * 90, 24 + h * 14, 15 + h * 10, 0, 0, TAU); c.fill(); }
+  const [k0, k1] = THEME[th].cave || (th === 'kiraz' ? ['#a9805f', '#9a7253'] : ['#0e2233', '#12304a']); c.fillStyle = k0; c.fillRect(v.x1, v.y, v.x2 - v.x1, v.depth + 10);
+  c.fillStyle = k1; for (let x = v.x1 + 40; x < v.x2 - 30; x += 74) { const h = hash(x); c.beginPath(); c.ellipse(x + h * 20, v.y + 70 + h * 90, 24 + h * 14, 15 + h * 10, 0, 0, TAU); c.fill(); }
   for (let x = v.x1 + 90; x < v.x2 - 60; x += 210) { c.globalAlpha = 0.25; oval(c, x, v.y + v.depth - 88, 40, 40, '#ffe08a', null); c.globalAlpha = 1; line(c, [x, v.y + v.depth - 58, x, v.y + v.depth - 78], 5, '#8a5a3c', INK, 3); oval(c, x, v.y + v.depth - 90, 7, 11, '#ffb52e', INK, 2.4); }
 };
 A.cover = (c, q, th) => {
@@ -26,7 +26,7 @@ A.hidden = (c, v, th, crack) => {                          // kırılmamış giz
 };
 A.block = (c, o, th, t) => {
   const w = o.x2 - o.x1, h = o.y2 - o.y1, K = ink(th);
-  if (o.type === 'blok') { const col = th === 'kiraz' ? ['#c98d6b', '#e0ab88'] : ['#3a8a78', '#58b79c']; box(c, o.x1, o.y1, w, h, 12, col[0], K, 3.4); c.fillStyle = col[1]; for (let y = o.y1 + 12, i = 0; y < o.y2 - 16; y += 30, i++) { rr(c, o.x1 + 6 + (i % 2) * 10, y, w - 22, 16, 6); c.fill(); } line(c, [o.x1 + 5, o.y1 + 3, o.x2 - 5, o.y1 + 3], 8, THEME[th].grass, K, 5); }
+  if (o.type === 'blok') { const col = THEME[th].blok || (th === 'kiraz') && ['#c98d6b', '#e0ab88'] || ['#3a8a78', '#58b79c']; box(c, o.x1, o.y1, w, h, 12, col[0], K, 3.4); c.fillStyle = col[1]; for (let y = o.y1 + 12, i = 0; y < o.y2 - 16; y += 30, i++) { rr(c, o.x1 + 6 + (i % 2) * 10, y, w - 22, 16, 6); c.fill(); } line(c, [o.x1 + 5, o.y1 + 3, o.x2 - 5, o.y1 + 3], 8, THEME[th].grass, K, 5); }
   if (o.type === 'tas') { box(c, o.x1 - 4, o.y1, w + 8, h + 4, 20, '#a7a4b8', K, 3.6); c.fillStyle = '#c9c7d8'; rr(c, o.x1 + 5, o.y1 + 12, w * 0.4, h * 0.5, 10); c.fill(); const m = (o.x1 + o.x2) / 2, y = (o.y1 + o.y2) / 2; oval(c, m, y, 19, 19, '#ff8a2a', K, 3); c.strokeStyle = '#fff'; c.lineWidth = 3.4; c.beginPath(); c.moveTo(m - 9, y + 6); c.quadraticCurveTo(m - 6, y - 10, m + 2, y - 3); c.quadraticCurveTo(m + 9, y + 3, m + 9, y - 8); c.stroke(); }
 };
 A.door = (c, o, floor, th, t) => {                         // kapı: gong çalınca yukarı kayar
@@ -46,7 +46,7 @@ const plat = A.platform; A.platform = (c, p, th, t) => {
   if (p.kind === 'kapak' || p.kind === 'ust' || p.gone > 0) return;
   if (p.kind !== 'kuru') { plat(c, p, th); if (p.mv) { c.globalAlpha = 0.5; const m = (p.x1 + p.x2) / 2, v = p.mv.dy ? 1 : 0; for (const d of [-1, 1]) { c.save(); c.translate(m + (v ? 0 : d * 20), p.y + 15 + (v ? d * 8 : 0)); c.rotate(v ? (d > 0 ? Math.PI / 2 : -Math.PI / 2) : d > 0 ? 0 : Math.PI); c.beginPath(); c.moveTo(-4, -6); c.lineTo(5, 0); c.lineTo(-4, 6); c.closePath(); c.fillStyle = INK; c.fill(); c.restore(); } c.globalAlpha = 1; } return; }
   const sh = p.st > 0 ? Math.sin(t * 60) * 3 : 0, w = p.x2 - p.x1, n = 4;                                     // çürük: kırık tahtalar
-  for (let i = 0; i < n; i++) box(c, p.x1 + w * i / n + 1 + sh * (i % 2 ? 1 : -1), p.y + (p.st > 0 ? Math.abs(sh) * (i % 2) : 0), w / n - 3, 15, 4, i % 2 ? '#d9a873' : '#c8925e', ink(th), 2.8);
+  for (let i = 0; i < n; i++) box(c, p.x1 + w * i / n + 1 + sh * (i % 2 ? 1 : -1), p.y + (p.st > 0 ? Math.abs(sh) * (i % 2) : 0), w / n - 3, 15, 4, (THEME[th].kuru || ['#c8925e', '#d9a873'])[i % 2], ink(th), 2.8);
   line(c, [p.x1 + 6, p.y + 20, p.x2 - 6, p.y + 20], 2.4, '#8b5f49', null);
 };
 const foe = A.foe; A.foe = (c, f, t) => {
