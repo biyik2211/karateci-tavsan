@@ -6,16 +6,17 @@ const { S, STEP, TH, ground, platY, levels } = typeof module !== 'undefined' ? r
 const K = { run: 400, acc: 1100, fric: 1500, skid: 2400, air: 950, g: 2000, gHold: 1400, jump: 700, fall: 900,
   spring: 1080, coyote: 0.12, buffer: 0.14, top: 640, charge: 0.5, gold: 25 };
 // Dojoda öğrenilen hareketler
-const MOVES = [{ id: 'don', price: 60 }, { id: 'gok', price: 120 }, { id: 'ejd', price: 200 }];
+const MOVES = [{ id: 'don', price: 60 }, { id: 'ati', price: 90 }, { id: 'gok', price: 120 }, { id: 'uc', price: 160 }, { id: 'ejd', price: 200 }];
+const DASH = 780, FLY = 1.3;          // atılış hızı, kulakla uçuş süresi
 
 function createWorld(L, up = {}) {
   const y = ground(L, L.start), cp = a => a.map(o => ({ ...o }));
-  return { L, up, t: 0, mode: 'play', winT: 0, ev: [], carrots: 0, golds: [0, 0, 0], falls: 0, hits: 0, waves: [],
-    p: { x: L.start, y, vx: 0, vy: 0, gs: 0, on: true, surf: null, slope: 0, face: 1, coy: 0, buf: 0, atk: null, atkT: 0, atkId: 0, airKick: true, dj: true, glide: false, spr: false, inv: 0, hurt: 0, ch: 0, wall: 0, wallT: 0, slide: false, lock: 0 },
+  return { L, up, t: 0, mode: 'play', winT: 0, ev: [], carrots: 0, golds: [0, 0, 0], falls: 0, hits: 0, waves: [], loose: [],
+    p: { x: L.start, y, vx: 0, vy: 0, gs: 0, on: true, surf: null, slope: 0, face: 1, coy: 0, buf: 0, atk: null, atkT: 0, atkId: 0, airKick: true, dj: true, glide: false, spr: false, inv: 0, hurt: 0, ch: 0, wall: 0, wallT: 0, slide: false, lock: 0, dash: 0, dashWait: 0, airDash: true, ride: null, heli: 0, flyOk: true, tapD: 0, tapT: -9, lastD: 0 },
     safe: { x: L.start, y }, prev: { j: false, k: false },
     items: cp(L.carrots), gold: cp(L.golds), says: cp(L.says), gongs: L.gongs.map(g => ({ ...g, t: 9 })),
     foes: L.foes.map((f, i) => ({ ...f, x0: f.x, y0: f.y, dir: i % 2 ? 1 : -1, look: -1, turn: 0, t: i * 0.7, dead: 0 })),
-    springs: L.springs.map(s => ({ ...s, t: 9 })), lamps: L.lamps.map(s => ({ ...s, t: 9 })), crystals: L.crystals.map(s => ({ ...s, t: 9 })), drops: [],
+    springs: L.springs.map(s => ({ ...s, t: 9 })), lamps: L.lamps.map(s => ({ ...s, t: 9 })), crystals: L.crystals.map(s => ({ ...s, t: 9 })), mirrors: L.mirrors.map(s => ({ ...s, t: 9 })), drops: [], fakes: [],
     boards: L.boards && { ...L.boards, hitId: -1, t: 9 },
     boss: L.boss && { ...L.boss, x0: L.boss.x, y0: L.boss.y, hp: 3, st: 'uyku', t: 0, n: 0, hitId: -1, active: false, dir: -1, told: {} } };
 }
@@ -24,8 +25,19 @@ const rad = f => f.kind === 'biber' ? 22 : f.kind === 'lahana' ? 27 : 25;
 function hurt(w, fromX) {
   const p = w.p; if (p.inv > 0 || w.mode !== 'play') return;
   const d = p.x < fromX ? -1 : 1;
-  p.on = false; p.surf = null; p.vx = d * 260; p.vy = -330; p.inv = 1.6; p.hurt = 0.45; p.atk = null; p.spr = false; p.ch = 0;
-  w.hits++; w.carrots = Math.max(0, w.carrots - 2); w.ev.push({ e: 'hurt', x: p.x, y: p.y - 30 });
+  p.on = false; p.surf = null; p.vx = d * 260; p.vy = -330; p.dash = p.heli = 0; p.inv = 1.6; p.hurt = 0.45; p.atk = null; p.spr = false; p.ch = 0;
+  const n = Math.min(w.carrots, 15, Math.max(6, Math.ceil(w.carrots * 0.2)));       // havuçların beşte biri (en az 6, en çok 15) etrafa saçılır
+  for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (i - (n - 1) / 2) * 0.2, s = 380 + (i % 3) * 90; w.loose.push({ x: p.x, y: p.y - 34, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 0 }); }
+  w.hits++; w.carrots -= n; w.ev.push({ e: 'hurt', x: p.x, y: p.y - 30, n });
+}
+function looseStep(w, dt) {                                 // düşen havuçlar zıplar, 4 saniyede kaybolur, yetişilirse geri alınır
+  const p = w.p;
+  for (const c of w.loose) {
+    c.t += dt; c.vy += 1300 * dt; c.x += c.vx * dt; c.y += c.vy * dt; const g = ground(w.L, c.x) - 14;
+    if (c.vy > 0 && c.y > g && c.y < g + 60) { c.y = g; c.vy *= -0.62; c.vx *= 0.75; }
+    if (c.t > 0.5 && w.mode === 'play' && Math.abs(c.x - p.x) < 40 && Math.abs(c.y - p.y + 32) < 48) { c.t = 99; w.carrots++; w.ev.push({ e: 'carrot', x: c.x, y: c.y }); }
+  }
+  w.loose = w.loose.filter(c => c.t < 4);
 }
 function win(w) { if (w.mode === 'play') { w.mode = 'win'; w.winT = 0; w.ev.push({ e: 'win' }); } }
 
@@ -68,6 +80,9 @@ function step(w, inp, dt) {
   p.coy = p.on ? K.coyote : Math.max(0, p.coy - dt);
   if (dir && !p.atk && p.lock <= 0) p.face = dir;
 
+  if (play && !p.ride) { const r = L.rides.find(r => !r.done && p.x > r.x1 - 70 && p.x < r.x2); if (r) { r.done = true; p.ride = r; p.rideT = 0; w.ev.push({ e: 'ride', x: p.x, y: p.y }); } }
+  if (p.ride) return rideStep(w, inp, dt);
+
   // hareketli ve çürük platformlar
   for (const q of L.plats) {
     if (q.mv) { const m = q.mv, a = Math.sin(w.t * Math.PI * 2 / m.T), nx = m.R ? m.x + Math.sin(a * 0.75) * m.R : m.x + m.dx * a, ny = m.R ? m.y + (Math.cos(a * 0.75) - 1) * m.R : m.y + m.dy * a, dx = nx - q.x1, dy = ny - q.y; q.x1 += dx; q.x2 += dx; q.y = ny; q.dy = dy; if (p.surf === q) { p.x += dx; p.y += dy; } }
@@ -94,8 +109,18 @@ function step(w, inp, dt) {
     w.ev.push({ e: 'wjump', x: p.x + p.wall * 14, y: p.y - 20 });
   } else if (jp && L.skills && !p.on && p.dj) {
     p.vy = -620; p.dj = false; p.buf = 0; p.spr = p.fly = false; p.atk = null; w.ev.push({ e: 'djump', x: p.x, y: p.y });
+  } else if (jp && w.up.uc && !p.on && p.flyOk) {           // kulakla uçuş: zıplamalar bitince bir kez daha basılı tut
+    p.heli = FLY; p.flyOk = false; p.buf = 0; p.spr = p.fly = false; p.atk = null; w.ev.push({ e: 'heli', x: p.x, y: p.y });
   }
-  if (p.on) p.dj = true;
+  if (p.on) p.dj = p.flyOk = p.airDash = true;
+  if (p.on || !inp.j || p.atk) p.heli = 0; else p.heli = Math.max(0, p.heli - dt);
+  // rüzgâr atılışı: aynı yöne iki kez hızlıca basınca
+  p.dash = Math.max(0, p.dash - dt); p.dashWait = Math.max(0, p.dashWait - dt);
+  if (dir && dir !== p.lastD) {
+    if (w.up.ati && p.tapD === dir && w.t - p.tapT < 0.3 && p.dashWait <= 0 && (p.on || p.airDash)) { p.dash = 0.2; p.dashWait = 0.55; p.face = dir; p.airDash = p.on; p.atk = null; p.heli = p.lock = 0; p.spr = p.fly = false; p.inv = Math.max(p.inv, 0.28); p.tapD = 0; w.ev.push({ e: 'dash', x: p.x, y: p.y - 30 }); }
+    else { p.tapD = dir; p.tapT = w.t; }
+  }
+  p.lastD = dir;
   const wind = L.winds.find(q => p.x > q.x1 && p.x < q.x2 && p.y > q.y1 && p.y < q.y2);
   p.glide = !!(L.skills && !p.on && inp.j && (p.vy > 60 || wind && p.vy > -380) && !p.atk && play);
   p.slide = false;
@@ -110,15 +135,18 @@ function step(w, inp, dt) {
       else v -= Math.sign(v) * Math.min(Math.abs(v), fric * dt);
     }
     if (dir || free || Math.abs(v) > 60) v += p.slope / n * (p.slope * v > 0 ? 1250 : 520) * dt;   // yokuş aşağı hızlanır
-    v = Math.max(-K.top, Math.min(K.top, v));
+    v = p.dash > 0 ? p.face * DASH : Math.max(-K.top, Math.min(K.top, v));
     p.gs = v; p.vx = v / n; p.vy = v * p.slope / n;
   } else {
-    if (p.lock > 0) { /* duvardan sekerken kısa süre yön değişmez */ }
+    if (p.dash > 0) p.vx = p.face * DASH; else if (Math.abs(p.vx) > K.top) p.vx = Math.sign(p.vx) * 470;
+    if (p.dash > 0 || p.lock > 0) { /* duvardan sekerken kısa süre yön değişmez */ }
     else if (dir) { if (Math.abs(p.vx) < K.run || p.vx * dir < 0) p.vx += dir * K.air * dt; }
     else p.vx -= Math.sign(p.vx) * Math.min(Math.abs(p.vx), 260 * dt);
     const held = inp.j && p.vy < 0 && !p.spr;
     if (!inp.j && !p.spr && p.hurt <= 0 && p.vy < -260 && p.coy <= 0 && !p.fly) p.vy += 2600 * dt;   // tuşu erken bırakınca alçak zıplar
-    if (p.glide && wind) p.vy += (-360 - p.vy) * Math.min(1, dt * 6);
+    if (p.dash > 0) p.vy = 0;
+    else if (p.heli > 0) p.vy += (-235 - p.vy) * Math.min(1, dt * 9);
+    else if (p.glide && wind) p.vy += (-360 - p.vy) * Math.min(1, dt * 6);
     else if (p.wallT > 0.05 && dir === p.wall && p.vy > 120 && !p.atk) { p.slide = true; p.vy = 120; }
     else p.vy = Math.min(p.glide ? 165 : K.fall, p.vy + (p.atk === 'ucan' ? 900 : held ? K.gHold : K.g) * dt);
   }
@@ -185,7 +213,7 @@ function step(w, inp, dt) {
   const wet = L.liquid && L.pits.some(q => p.x > q.x1 && p.x < q.x2 && p.y > q.y + 95);      // göl ve çikolata: hemen sıçrayıp çıkar
   if (wet) w.ev.push({ e: 'splash', x: p.x, y: p.y - 20 });
   if (wet || p.y > lowest(L, p.x) + 420) {
-    Object.assign(p, { x: w.safe.x, y: w.safe.y, vx: 0, vy: 0, gs: 0, on: true, surf: null, slope: slopeAt(L, null, w.safe.x), atk: null, inv: 1.5, hurt: 0, spr: false, fly: false, airKick: true, ch: 0, wallT: 0, lock: 0 });
+    Object.assign(p, { x: w.safe.x, y: w.safe.y, vx: 0, vy: 0, gs: 0, on: true, surf: null, slope: slopeAt(L, null, w.safe.x), atk: null, inv: 1.5, hurt: 0, spr: false, fly: false, airKick: true, dash: 0, heli: 0, ch: 0, wallT: 0, lock: 0 });
     w.falls++; w.ev.push({ e: 'fall' });
   }
 
@@ -208,7 +236,7 @@ function step(w, inp, dt) {
     s.t += dt;
     if (s.t > 0.6 && hits(p, s.x, s.y, 30)) {
       s.t = 0; w.ev.push({ e: 'gong', x: s.x, y: s.y });
-      const d = L.blocks.filter(o => o.type === 'kapi' && !o.kr && !o.gone && o.x1 > s.x).sort((a, b) => a.x1 - b.x1)[0];
+      const d = L.blocks.filter(o => o.type === 'kapi' && !o.kr && !o.ay && !o.gone && o.x1 > s.x).sort((a, b) => a.x1 - b.x1)[0];
       if (d && !s.done) { s.done = true; d.gone = true; d.openT = w.t; w.ev.push({ e: 'say', id: 'kapi' }); }
     }
   }
@@ -217,6 +245,13 @@ function step(w, inp, dt) {
     s.on = true; s.t = 0; w.ev.push({ e: 'crystal', x: s.x, y: s.y }); let from = -1;
     for (const d of L.blocks.filter(o => o.kr)) { if (!d.gone && w.crystals.every(q => q.on || q.x < from || q.x > d.x1)) { d.gone = true; d.openT = w.t; w.ev.push({ e: 'say', id: 'kapi' }); } from = d.x1; }
   }
+  for (const m of w.mirrors) {                              // aynalar: çiçekli olan kapıyı açar, öbürü şaka yapıp başa gönderir
+    m.t += dt; if (m.t < 0.6 || m.d.gone || !hits(p, m.x, m.y - 58, 34)) continue;
+    m.t = 0; w.ev.push({ e: 'ayna', ok: m.ok, x: m.x, y: m.y - 60 });
+    if (m.ok) { m.d.gone = true; m.d.openT = w.t; w.ev.push({ e: 'say', id: 'kapi' }); }
+    else { Object.assign(p, { x: m.x0, y: ground(L, m.x0), vx: 0, vy: 0, gs: 0, on: true, surf: null, slope: slopeAt(L, null, m.x0), face: 1, atk: null, inv: 0.8, spr: false, fly: false, airKick: true }); w.ev.push({ e: 'say', id: 'yanlis' }); }
+    break;
+  }
   if (L.star && w.mode === 'play' && Math.abs(L.star.x - p.x) < 44 && p.y > L.star.y - 60 && p.y - 60 < L.star.y + 20) { w.starT = w.t; w.ev.push({ e: 'star', x: L.star.x, y: L.star.y }); win(w); }
   for (const o of L.blocks) if (o.type === 'tas' && !o.gone) {
     const x = (o.x1 + o.x2) / 2;
@@ -224,13 +259,7 @@ function step(w, inp, dt) {
     else if (!o.told && Math.abs(x - p.x) < 110 && p.y > o.y1 && p.y < o.y2 + 20) { o.told = true; w.ev.push({ e: 'say', id: w.up.ejd ? 'ejd' : 'tas' }); }
   }
 
-  // toplananlar ve Hoca'nın sözleri
-  const near = (o, r) => Math.abs(o.x - p.x) < r && Math.abs(o.y - (p.y - 32)) < r + 14;
-  for (const c of w.items) if (!c.got && near(c, 32)) { c.got = true; w.carrots++; w.ev.push({ e: 'carrot', x: c.x, y: c.y }); }
-  w.gold.forEach((c, i) => { if (!c.got && near(c, 36)) { c.got = true; w.golds[i] = 1; w.carrots += K.gold; w.ev.push({ e: 'gold', x: c.x, y: c.y }); } });
-  for (const s of w.says) if (!s.done && p.x > s.x) { s.done = true; w.ev.push({ e: 'say', id: s.id === 'catlak' && w.up.gok ? 'catlak2' : s.id }); }
-
-  foes(w, dt);
+  collect(w); foes(w, dt); looseStep(w, dt);
   if (bd) {
     bd.t += dt;
     if (bd.hp > 0 && p.atk && bd.hitId !== p.atkId && bd.x - p.x < 78 && bd.x > p.x && p.face > 0) {
@@ -242,6 +271,13 @@ function step(w, inp, dt) {
   return w.ev;
 }
 
+function collect(w) {                                       // toplananlar ve Hoca'nın sözleri
+  const p = w.p;
+  const near = (o, r) => Math.abs(o.x - p.x) < r && Math.abs(o.y - (p.y - 32)) < r + 14;
+  for (const c of w.items) if (!c.got && near(c, 32)) { c.got = true; w.carrots++; w.ev.push({ e: 'carrot', x: c.x, y: c.y }); }
+  w.gold.forEach((c, i) => { if (!c.got && near(c, 36)) { c.got = true; w.golds[i] = 1; w.carrots += K.gold; w.ev.push({ e: 'gold', x: c.x, y: c.y }); } });
+  for (const s of w.says) if (!s.done && p.x > s.x) { s.done = true; w.ev.push({ e: 'say', id: s.id === 'catlak' && w.up.gok ? 'catlak2' : s.id }); }
+}
 function foeOut(w, f, how) { f.dead = 0.001; f.kx = w.p.face; w.ev.push({ e: 'foe', how, x: f.x, y: f.y - rad(f) }); }
 function foes(w, dt) {
   const p = w.p, L = w.L;
@@ -272,7 +308,7 @@ function foes(w, dt) {
   }
 }
 
-const FIRST = { turp: 'turp', kostebek: 'k_1', karga: 'g_5' };
+const FIRST = { turp: 'turp', kostebek: 'k_1', karga: 'g_5', kont: 'n_5' };
 // Hepsinin 3 canı var, sadece sersemken canı gider.
 // Koca Turp: 1. tur zıplar, 2. turda yere vurunca dalga çıkarır, 3. turda yuvarlanıp duvara çarpar
 function stepBoss(w, dt) {
@@ -287,6 +323,7 @@ function stepBoss(w, dt) {
   if (b.st === 'yenildi') return;
   if (b.kind === 'kostebek') return mole(w, b, p, dt, go, say);
   if (b.kind === 'karga') return crow(w, b, p, dt, go, say);
+  if (b.kind === 'kont') return kont(w, b, p, dt, go, say);
   if (b.st !== 'acit' && b.st !== 'yuvar') b.dir = p.x < b.x ? -1 : 1;
   const help = Math.min(3, w.hits * 0.4), lo = b.a + 90, hi = b.b - 90;                 // çok darbe alana daha uzun fırsat
   if (b.st === 'laf' && b.t > b.wait) { go('cok'); b.n = 0; }
@@ -351,6 +388,35 @@ function crow(w, b, p, dt, go, say) {
   else if (b.st === 'sersem' && b.t > 3.2 + Math.min(3, w.hits * 0.4)) { b.n = 0; go('kalk'); }
   else if (b.st === 'acit') { b.y += (top - b.y) * Math.min(1, dt * 2); if (b.t > 0.9) { go('laf'); b.wait = 0.4; } }
   bossBody(w, b, p, go, 78, 48);
+}
+// Kont Karakanat: pelerinine sarılıp kaybolur, tepede belirir, dalar. Her turda yanında bir hayal daha dalar; hayaller yere değince söner
+function kont(w, b, p, dt, go, say) {
+  const lo = b.a + 90, hi = b.b - 90, top = b.y0 - 160, n = 4 - b.hp, gap = 230;
+  if (b.st === 'laf') { b.y += (top - b.y) * Math.min(1, dt * 4); b.dir = p.x < b.x ? -1 : 1; if (b.t > b.wait) go('gizlen'); }
+  else if (b.st === 'gizlen' && b.t > 0.8) {
+    const h = (n - 1) / 2 * gap, m = Math.max(lo + h, Math.min(hi - h, p.x)); b.k = (b.k || 0) + 1; const real = b.k * 2 % n;
+    w.fakes = []; for (let i = 0; i < n; i++) { const x = m - h + i * gap; if (i === real) b.x = x; else w.fakes.push({ x }); }
+    b.y = top; b.dir = p.x < b.x ? -1 : 1; go('nisan'); say(n > 1 ? 'hayal' : 'dalis2');
+  }
+  else if (b.st === 'nisan' && b.t > (b.hp === 1 ? 0.8 : 0.95)) go('dal');
+  else if (b.st === 'dal') {
+    const t = Math.min(1, b.t / 0.5); b.y = top + (b.y0 - top) * t * t;
+    for (const q of w.fakes) if (Math.abs(q.x - p.x) < 44 && p.y > b.y - 84 && p.y - 58 < b.y) hurt(w, q.x);
+    if (t >= 1) { for (const q of w.fakes) w.ev.push({ e: 'puf', x: q.x, y: b.y0 - 40 }); w.fakes = []; w.ev.push({ e: 'boom', x: b.x, y: b.y0 }); if (b.hp === 1) for (const d of [-1, 1]) w.waves.push({ x: b.x + d * 60, d, t: 0 }); go('sersem'); say('peler'); }
+  }
+  else if (b.st === 'sersem' && b.t > 3.2 + Math.min(3, w.hits * 0.4)) go('gizlen');
+  else if (b.st === 'acit') { b.y += (top - b.y) * Math.min(1, dt * 2); if (b.t > 0.9) { go('laf'); b.wait = 0.4; } }
+  if (b.st !== 'gizlen') bossBody(w, b, p, go, 84, 46);
+}
+// Gaga'nın sırtında: kendi ilerler, zıpla basılıyken yükselir, bırakınca alçalır. Fırtına bulutu havuç düşürür
+function rideStep(w, inp, dt) {
+  const p = w.p, r = p.ride; p.rideT += dt; p.on = false; p.surf = null; p.atk = null; p.face = 1; p.hurt = Math.min(p.hurt, 0.3); p.dash = p.heli = p.ch = p.buf = p.coy = 0; p.glide = p.slide = false;
+  p.vx = 330; p.vy += ((inp.j || p.rideT < 0.6 ? -290 : 260) - p.vy) * Math.min(1, dt * 7); p.x += p.vx * dt; p.y += p.vy * dt;
+  if (p.y < r.y - 300) { p.y = r.y - 300; p.vy = 0; } if (p.y > r.y - 40) { p.y = Math.max(r.y - 40, p.y - 500 * dt); p.vy = Math.min(0, p.vy); }
+  for (const q of r.clouds) if (Math.abs(q.x - p.x) < q.r + 16 && Math.abs(q.y - (p.y - 28)) < q.r + 18) hurt(w, q.x);
+  collect(w); looseStep(w, dt);
+  if (p.x > r.x2 + 70) { Object.assign(p, { ride: null, vx: 330, vy: 0, dj: true, flyOk: true, airKick: true, spr: true, inv: Math.max(p.inv, 0.5) }); w.safe = { x: r.x2 + 130, y: ground(w.L, r.x2 + 130) }; w.ev.push({ e: 'ridden' }); }
+  return w.ev;
 }
 function bossBody(w, b, p, go, hgt, wid) {
   const cy = b.y - hgt / 2, open = b.st === 'sersem';

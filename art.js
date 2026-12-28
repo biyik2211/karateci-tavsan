@@ -26,6 +26,28 @@ function bow(c, x, y, s, col = '#ff6fa3', rot = 0) {
   oval(c, 0, 0, 4.5, 4.5, '#ff9cc0', INK, 2.2); c.restore();
 }
 
+/* Giysiler. look: { gi, hat, back } sıra numaraları, 0 = düz */
+const GI = ['#ffffff', '#ffc2da', '#4b5aa8', '#ffd95c', '#c3aef5'];
+function giPattern(c, n) {                                  // gövdedeki desen
+  if (n === 1) for (const [x, y] of [[-6, -13], [7, -28]]) { c.fillStyle = '#ff5f9a'; c.beginPath(); c.moveTo(x, y + 4); c.bezierCurveTo(x - 7, y - 1, x - 3, y - 6, x, y - 2); c.bezierCurveTo(x + 3, y - 6, x + 7, y - 1, x, y + 4); c.fill(); }
+  if (n === 2) star(c, -5, -28, 5.5, '#ffd23f', 5, null);
+  if (n === 3) for (const [x, y] of [[-8, -29], [8, -27], [-7, -13], [4, -12], [0, -31]]) oval(c, x, y, 2.7, 2.7, '#3b2a45', null);
+}
+function skirt(c, t) { const s = Math.sin(t * 5) * 1.5; c.beginPath(); c.moveTo(-14, -17); c.quadraticCurveTo(-20, -10, -25 + s, -4); for (let i = 0; i < 4; i++) c.quadraticCurveTo(-25 + 12.5 * (i + 0.5) + s, 3, -25 + 12.5 * (i + 1) + s, -4); c.quadraticCurveTo(20, -10, 14, -17); c.closePath(); c.fillStyle = '#d9caff'; c.fill(); c.lineWidth = 2.4; c.strokeStyle = INK; c.stroke(); for (const x of [-12, 1, 13]) star(c, x + s, -8, 3.4, '#ffd23f', 5, null); }
+function backItem(c, n, ear, t) {
+  const w = Math.sin(t * 7) * 3, d = Math.min(1.2, Math.abs(ear)) * 16;
+  if (n === 1) { c.beginPath(); c.moveTo(4, -40); c.lineTo(-10, -38); c.quadraticCurveTo(-22 - d, -26 - d * 0.6, -32 - d * 1.4, -4 - d * 1.3 + w); c.quadraticCurveTo(-20 - d, 1 - d, -10 - d * 0.6, -3 - w); c.quadraticCurveTo(-4, -20, 4, -34); c.closePath(); c.fillStyle = '#ff5f7f'; c.fill(); c.lineWidth = 2.6; c.strokeStyle = INK; c.stroke(); star(c, -19 - d * 0.7, -16 - d * 0.6, 5, '#ffd23f', 5, null); }
+  if (n === 2) { c.save(); c.translate(-19, -28); c.rotate(-0.1); oval(c, 0, 0, 12, 15, '#ff9433', INK, 2.6); leavesTop(c); c.restore(); }
+  if (n === 3) for (const [a, l, h, col] of [[-0.75, 32, 14, '#8fd3ff'], [0.35, 23, 10, '#c49bff']]) { c.save(); c.translate(-10, -30); c.rotate(-(a * -1) + Math.sin(t * 13) * 0.22 + 0.25); oval(c, -l * 0.95, 0, l, h, col, INK, 2.6); oval(c, -l * 1.2, 0, l * 0.36, h * 0.42, '#fff8', null); c.restore(); }
+}
+function leavesTop(c) { for (const a of [-0.5, 0, 0.5]) line(c, [0, -14, Math.sin(a) * 13, -25], 4, '#58b65a', INK, 3); }
+function hatItem(c, n, t) {                                 // kafanın merkezine göre
+  if (n === 1) for (let i = 0; i < 5; i++) { const x = -18 + i * 9.5, y = -12 - Math.sin((i + 0.5) / 5 * Math.PI) * 8; for (let q = 0; q < 5; q++) oval(c, x + Math.cos(q * TAU / 5) * 3.6, y + Math.sin(q * TAU / 5) * 3.6, 3.2, 3.2, ['#fff', '#ffd23f', '#ff9cc0', '#bfe6ff', '#fff'][i], INK, 1.2); oval(c, x, y, 2.4, 2.4, '#ffb52e', null); }
+  if (n === 2) { c.beginPath(); c.moveTo(-13, -17); c.quadraticCurveTo(-2, -23, 11, -18); c.lineTo(-3, -50); c.closePath(); c.fillStyle = '#6fd0c0'; c.fill(); c.lineWidth = 2.6; c.strokeStyle = INK; c.lineJoin = 'round'; c.stroke(); for (const [x, y] of [[-6, -25], [3, -26], [-3, -36]]) oval(c, x, y, 2.4, 2.4, '#fff', null); star(c, -3, -52, 7, '#ffd23f', 5, INK); }
+  if (n === 3) { line(c, [-22, -2, -8, 0], 3, '#ff5f9a', INK, 2.6); for (const x of [-1, 15]) { star(c, x, 1, 10.5, '#ff5f9a', 5, INK, 0.62); star(c, x, 1, 6.2, '#4b2f63', 5, null, 0.62); oval(c, x - 1.6, -1.4, 1.4, 1.4, '#fff', null); } }
+  if (n === 4) { c.beginPath(); c.moveTo(-15, -14); c.lineTo(-18, -32); c.lineTo(-8, -24); c.lineTo(-1, -37); c.lineTo(6, -24); c.lineTo(16, -32); c.lineTo(12, -15); c.quadraticCurveTo(-1, -21, -15, -14); c.closePath(); c.fillStyle = '#ffd23f'; c.fill(); c.lineWidth = 2.6; c.strokeStyle = INK; c.lineJoin = 'round'; c.stroke(); for (const [x, y, q] of [[-9, -21, '#ff5f9a'], [-1, -24, '#5ab8ff'], [7, -21, '#ff5f9a']]) oval(c, x, y, 2.6, 2.6, q, INK, 1.4); }
+}
+
 /* Tavşan. o: x,y,face,rot,pose,ph,k(0-1),belt,ear(açı),t,s,mood */
 function bunny(c, o) {
   const { pose = 'dur', ph = 0, k = 1, ear = 0, t = 0, mood = '' } = o;
@@ -35,7 +57,8 @@ function bunny(c, o) {
   if (pose === 'kos') { F = [Math.cos(ph) * 17, -Math.max(0, Math.sin(ph)) * 13]; B = [-Math.cos(ph) * 17, -Math.max(0, -Math.sin(ph)) * 13]; HF = [-Math.cos(ph) * 14 + 4, -29 - Math.sin(ph) * 3]; HB = [Math.cos(ph) * 14, -28]; up = Math.abs(Math.sin(ph)) * 4; rot += 0.1; br = 0; }
   if (pose === 'zip') { F = [10, -9]; B = [-11, -3]; HF = [18, -44]; HB = [-15, -34]; br = 0; }
   if (pose === 'dus') { F = [9, -5]; B = [-8, -1]; HF = [20, -42]; HB = [-18, -42]; br = 0; }
-  if (pose === 'suz') { F = [6 + Math.sin(t * 5) * 2, -1]; B = [-6 + Math.sin(t * 5 + 1) * 2, -2]; HF = [20, -31]; HB = [-19, -31]; br = 0; }
+  if (pose === 'heli') { F = [9 + Math.sin(t * 12) * 4, -3]; B = [-9 - Math.sin(t * 12) * 4, -3]; HF = [20, -44]; HB = [-19, -44]; br = 0; }
+  if (pose === 'suz') { F =[6 + Math.sin(t * 5) * 2, -1]; B = [-6 + Math.sin(t * 5 + 1) * 2, -2]; HF = [20, -31]; HB = [-19, -31]; br = 0; }
   if (pose === 'yumruk') { F = [15, 0]; B = [-15, 0]; HF = [16 + 27 * k, -29]; HB = [-9, -26]; rot += 0.08; }
   if (pose === 'kayan') { rot -= 0.55; F = [38, -13]; B = [2, -6]; HF = [2, -38]; HB = [-17, -24]; }
   if (pose === 'ucan') { rot -= 0.3; F = [40, -21]; B = [-1, -12]; HF = [6, -36]; HB = [-18, -36]; }
@@ -47,7 +70,8 @@ function bunny(c, o) {
   if (pose === 'sevin') { HF = [20, -54 - Math.abs(Math.sin(t * 6)) * 6]; HB = [-18, -54 - Math.abs(Math.sin(t * 6)) * 6]; up = Math.abs(Math.sin(t * 6)) * 9; F[1] = B[1] = -up; }
   const nod = pose === 'selam' ? 0.55 * k : 0;
   c.rotate(rot); c.translate(0, -up);
-  const gi = '#ffffff', fur = '#fff6f2';
+  const look = o.look || window.Art.look, gi = GI[look.gi], fur = '#fff6f2';
+  if (look.back) backItem(c, look.back, ear, t);
   const leg = (x, f) => { line(c, [x, -17, (x + f[0]) / 2 + 3, -9 + f[1] / 2, f[0], f[1] - 5 + up], 9, gi); oval(c, f[0] + 4, f[1] - 4 + up, 8.5, 5, fur, INK, 2.4); };
   const arm = (x, h) => { line(c, [x, -31, (x + h[0]) / 2, (h[1] - 31) / 2 + 2, h[0], h[1]], 8, gi); oval(c, h[0], h[1], 5.6, 5.4, fur, INK, 2.4); };
   leg(-5, B);
@@ -58,6 +82,7 @@ function bunny(c, o) {
   const bc = BELT[o.belt || 0], tl = -1.2 - Math.min(0.9, Math.max(-0.9, -ear * 0.9)), wob = Math.sin(t * 9) * 0.12;
   for (const d of [0, 0.35]) { const a = tl + d + wob; line(c, [-11, -19, -11 + Math.sin(a) * 9, -14, -11 + Math.sin(a) * 19, -19 + Math.cos(a) * 19], 4.6, bc, INK, 4); }
   c.beginPath(); c.moveTo(-10, -37 - br); c.quadraticCurveTo(-17, -22, -14, -9); c.quadraticCurveTo(0, -4, 14, -9); c.quadraticCurveTo(17, -22, 11, -37 - br); c.closePath(); c.fillStyle = gi; c.fill(); c.lineWidth = 2.8; c.strokeStyle = INK; c.stroke();
+  giPattern(c, look.gi);
   c.beginPath(); c.moveTo(-5, -36); c.lineTo(6, -21); c.moveTo(11, -35); c.lineTo(3, -25); c.lineWidth = 2; c.stroke();
   rr(c, -16, -22, 32, 6.5, 3); c.fillStyle = bc; c.fill(); c.lineWidth = 2.2; c.stroke(); oval(c, 6, -18.6, 4, 4, bc, INK, 2);
   // kafa
@@ -66,7 +91,7 @@ function bunny(c, o) {
   const earD = (x, a, l) => { const mx = x + Math.sin(a * 0.45) * l * 0.55, my = -14 - Math.cos(a * 0.45) * l * 0.55, ex = x + Math.sin(a) * l, ey = -14 - Math.cos(a) * l;
     line(c, [x, -13, mx, my, ex, ey], 12, fur); line(c, [x + (mx - x) * .5, -13 + (my + 13) * .5, mx, my, x + (ex - x) * .92, -14 + (ey + 14) * .92], 4.6, '#ffb3c9', null); };
   if (pose === 'suz') { const f = Math.sin(t * 16) * 0.22; earD(-9, -1.35 + f, 42); earD(9, 1.35 - f, 42); }
-  else { earD(-9, e - 0.14, 38); earD(7, e + 0.12, 38); }
+  else if (pose !== 'heli') { earD(-9, e - 0.14, 38); earD(7, e + 0.12, 38); }       // uçarken kulakları fxFront çizer
   oval(c, 0, 0, 24, 20, fur, INK, 2.8);
   bow(c, 11, -17, 0.72, window.Art.bowCol(t), 0.28);
   c.fillStyle = '#ffc0d0'; c.beginPath(); c.ellipse(-7, 7.5, 5, 3, 0, 0, TAU); c.ellipse(19.5, 7.5, 3.6, 3, 0, 0, TAU); c.fill();
@@ -83,9 +108,9 @@ function bunny(c, o) {
   c.lineWidth = 1.9; c.beginPath();
   if (['yumruk', 'ucan', 'kayan', 'donen', 'gok', 'ejder', 'sevin'].includes(pose)) { c.ellipse(7.5, 10.5, 3.2, 3.6, 0, 0, TAU); c.fillStyle = '#c2436b'; c.fill(); }
   else { c.arc(5, 8, 2.6, 0.1, Math.PI - 0.1); c.moveTo(12.6, 8.2); c.arc(10, 8, 2.6, 0.1, Math.PI - 0.1); }
-  c.stroke(); c.restore();
+  c.stroke(); if (look.hat > 4) window.Art.hatPlus(c, look.hat, t); else if (look.hat) hatItem(c, look.hat, t); c.restore();
   c.restore();
-  leg(5, F);
+  leg(5, F); if (look.gi === 4) skirt(c, t);
   if (nod) { c.save(); c.translate(0, -18); c.rotate(nod); c.translate(0, 18); arm(6, [10, -16]); c.restore(); } else arm(6, HF);
   c.restore();
 }
@@ -269,5 +294,5 @@ function beltIcon(c, x, y, s, n, t = 0) {
   c.save(); c.translate(x, y); c.scale(s, s); const col = BELT[n], w = Math.sin(t * 3) * 3, INK = n === 7 ? '#ffd76a' : '#3b2a45';   // siyah kuşak altın kenarlı: gecede de görünsün
   line(c, [-4, 4, -12, 20, -18 + w, 38], 13, col, INK); line(c, [4, 4, 12, 20, 18 + w, 38], 13, col, INK); line(c, [-56, -5, 0, 5, 56, -5], 14, col, INK); rr(c, -12, -9, 24, 22, 7); c.fillStyle = col; c.fill(); c.lineWidth = 3; c.strokeStyle = INK; c.stroke(); c.restore();
 }
-window.Art = { bowCol: () => '#ff5f9a', INK, FONT, BELT, TAU, THEME, hash, line, oval, star, rr, bow, bunny, carrot, foe, radish, turtle, backdrop, prop, ground, platform, spring, lamp, gate, boards, beltIcon };
+window.Art = { look: { gi: 0, hat: 0, back: 0 }, bowCol: () => '#ff5f9a', INK, FONT, BELT, TAU, THEME, hash, line, oval, star, rr, bow, bunny, carrot, foe, radish, turtle, backdrop, prop, ground, platform, spring, lamp, gate, boards, beltIcon };
 })();

@@ -34,9 +34,43 @@ const scenes = {
     { th: 'kasaba', say: 'siyah', party: 1, cast: [H, ['asya', -40, { pose: 'sevin', belt: 7, s: 2.1 }], ['kusak', 130]] },
     { th: 'kasaba', say: 'son', party: 1, cast: [['hoca', -310], ['asya', -200, { pose: 'sevin', belt: 7 }], ['kurbaga', -90, { hop: 1 }], ['fener', 20, { n: 7, glow: 1 }], ['karga', 120], ['turp', 230], ['kostebek', 340]] },
   ],
+  /* devam hikâyesi: Kont Karakanat, Asya'nın ablası Şahsenem'i kaçırır */
+  b11: [
+    { th: 'pazar', say: 's11_1', cast: [H, A, ['abla', 60, { pose: 'selam', mood: 'gulus' }]] },
+    { th: 'pazar', say: 'a_1', cast: [['asya', -90, { pose: 'sevin' }], ['abla', 40, { mood: 'gulus' }], ['kurbaga', 250]] },
+    { th: 'pazar', say: 'n_1', cast: [['asya', -170, { mood: 'ah' }], ['abla', -30, { mood: 'saskin' }], ['kont', 190]] },
+    { th: 'pazar', say: 'a_2', cast: [['asya', -200, { mood: 'ah' }], ['kacir', 110]] },
+    { th: 'pazar', say: 's11_2', cast: [H, ['asya', -90, { pose: 'yumruk' }], ['cicek', 70]] },
+  ],
+  s11: [{ th: 'pazar', say: 's11_son', cast: [H, ['asya', -60, { pose: 'sevin' }], ['cicek', 80]] }],
+  b12: [{ th: 'orman', say: 's12_1', cast: [H, A, ['kristal', 100]] }, { th: 'orman', say: 'g_8', cast: [A, ['karga', 130]] }],
+  s12: [{ th: 'orman', say: 'g_9', cast: [['asya', -120, { pose: 'sevin' }], ['cicek', 0], ['karga', 150]] }],
+  b13: [{ th: 'firtina', say: 's13_1', cast: [H, A, ['karga', 170]] }],
+  s13: [{ th: 'sato', say: 'n_2', cast: [['kont', 40], ['abla', 230, { mood: 'gulus' }]] }],
+  b14: [{ th: 'sato', say: 's14_1', cast: [H, A, ['ayna', 60, { ok: 1 }], ['ayna', 180]] }, { th: 'sato', say: 'n_3', cast: [['asya', -190], ['ayna', -40], ['kont', 160]] }],
+  s14: [{ th: 'sato', say: 'a_3', cast: [['abla', -80, { mood: 'gulus', cay: 1 }], ['kont', 150, { cay: 1 }]] }, { th: 'sato', say: 'n_4', cast: [['abla', -80, { mood: 'kirp', cay: 1 }], ['kont', 150, { cay: 1 }]] }],
+  b15: [{ th: 'tepe', say: 's15_1', cast: [H, A, ['karga', 190]] }, { th: 'tepe', say: 'a_4', cast: [['abla', -60, { pose: 'uyku', mood: 'uyku' }], ['kont', 170]] }],
+  s15: [
+    { th: 'tepe', say: 'n_6', cast: [['asya', -170], ['kont', 110, { sad: 1 }]] },
+    { th: 'tepe', say: 'a_5', cast: [['asya', -220], ['abla', -80], ['kont', 130, { sad: 1 }]] },
+    { th: 'tepe', say: 'n_7', cast: [['asya', -220], ['abla', -80, { mood: 'gulus' }], ['kont', 130]] },
+    { th: 'tepe', say: 'a_6', cast: [['asya', -75, { pose: 'sevin' }], ['abla', 55, { mood: 'gulus', face: -1 }]] },
+    { th: 'pazar', say: 'a_7', cast: [['asya', -110, { bere: 1, pose: 'sevin' }], ['bere', 0], ['abla', 110, { mood: 'gulus', face: -1 }]] },
+    { th: 'pazar', say: 'a_8', cast: [['asya', -110, { bere: 1, pose: 'sevin' }], ['cicek', 0], ['abla', 110, { mood: 'kirp', face: -1 }]] },
+    { th: 'pazar', say: 's15_son', party: 1, cast: [['hoca', -330], ['kurbaga', -215, { hop: 1 }], ['asya', -120, { pose: 'sevin' }], ['abla', -15, { pose: 'selam', mood: 'gulus' }], ['kont', 120], ['karga', 235], ['turp', 335]] },
+  ],
+  kacir: [
+    { th: 'pazar', say: 'n_1', cast: [['asya', -170, { mood: 'ah' }], ['abla', -30, { mood: 'saskin' }], ['kont', 190]] },
+    { th: 'pazar', say: 'a_2', cast: [['asya', -200, { mood: 'ah' }], ['kacir', 110]] },
+  ],
 };
+const FITS = 8;                                             // Şahsenem'in kıyafet sayısı (çizimleri art4.js)
+function nextFit(album, last) {                             // önce albümde olmayanlar, aynısı üst üste gelmez
+  const all = [...Array(FITS).keys()].filter(i => i !== last), neu = all.filter(i => !album[i]), a = neu.length ? neu : all; return a[Math.random() * a.length | 0];
+}
 const after = { 1: ['sari'], 2: ['dost', 'turuncu', 'davet'], 3: ['yesil'], 5: ['mavi'], 7: ['mor'], 9: ['kahve'] };      // bölüm bitince oyunun içinde söylenenler
-const who = id => ({ g: 'karga', k: 'kostebek', t: 'turp', f: 'kurbaga' })[/^([gktf])_/.test(id) ? id[0] : ''] || (id === 'turp' || id === 'dost' ? 'turp' : 'hoca');
-const api = { scenes, after, who };
+const who = id => ({ g: 'karga', k: 'kostebek', t: 'turp', f: 'kurbaga', n: 'kont', a: 'abla' })[/^([gktfna])_/.test(id) ? id[0] : ''] || (id === 'turp' || id === 'dost' ? 'turp' : 'hoca');
+const belts = ['sari', 'turuncu', 'yesil', 'mavi', 'mor', 'kahve'];      // kuşak bir kez verilir, tekrar oynayınca söylenmez
+const api = { scenes, after, who, belts, FITS, nextFit };
 if (typeof module !== 'undefined') module.exports = api; else root.Scenes = api;
 })(typeof window !== 'undefined' ? window : globalThis);

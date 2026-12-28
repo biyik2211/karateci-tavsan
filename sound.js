@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 let ac, master, music, sfx, voiceG, muted = false, cur = null, queue = [], lastPraise = -99, theme = null, next = 0, beat = 0;
-const raw = {}, buf = {}, LINES = {}, VER = '?v=3';
+const raw = {}, buf = {}, LINES = {}, VER = '?v=5';
 const ready = fetch('lines.json' + VER).then(r => r.json()).then(l => { Object.assign(LINES, l); for (const k in l) raw[k] = fetch(`audio/${k}.mp3${VER}`).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).catch(() => null); }).catch(() => {});
 async function load(k) { await ready; if (buf[k] || !raw[k]) return buf[k]; const a = await raw[k]; if (!a) return; try { buf[k] = await ac.decodeAudioData(a.slice(0)); } catch (e) {} return buf[k]; }
 function unlock() {
@@ -42,16 +42,24 @@ const FX = {
   gong: () => [196, 293, 392, 523, 587].forEach((f, i) => tone(f, 2.2, { v: 0.32 / (i + 1), type: 'sine' })), buy: () => { FX.gold(); FX.win(); }, no: () => tone(240, 0.18, { to: 180, v: 0.25, type: 'square' }),
 };
 Object.assign(FX, {
+  dash: () => noise(0.24, 500, 0.5, 3600), heli: () => { for (let i = 0; i < 9; i++) tone(300 + i * 34, 0.07, { wait: i * 0.075, v: 0.14 }); noise(0.7, 500, 0.16, 1600); },
+  drop: () => { for (let i = 0; i < 7; i++) tone(1500 - i * 130, 0.1, { wait: i * 0.045, v: 0.15 }); },
+  tada: () => { [784, 988, 1175, 1568].forEach((f, i) => tone(f, i === 3 ? 0.5 : 0.14, { wait: i * 0.075, v: 0.17 })); },   // övgüye eşlik eder
   splash: () => { noise(0.4, 1400, 0.5, 300); tone(300, 0.25, { to: 90, v: 0.25, type: 'sine' }); }, jole: () => { tone(200, 0.3, { to: 640, v: 0.35, type: 'sine' }); tone(420, 0.22, { to: 900, v: 0.12, wait: 0.05 }); },
   crystal: () => [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, 0.7, { wait: i * 0.06, v: 0.18, type: 'sine' })), star: () => [784, 1047, 1319, 1568, 2093, 2637].forEach((f, i) => tone(f, 0.6, { wait: i * 0.08, v: 0.22, type: 'sine' })),
 });
+Object.assign(FX, {
+  ride: () => { noise(0.6, 400, 0.4, 2600); [523, 659, 784].forEach((f, i) => tone(f, 0.25, { wait: i * 0.09, v: 0.2 })); }, puf: () => noise(0.25, 1800, 0.3, 400),
+  ayna: () => { [988, 1319, 1568].forEach((f, i) => tone(f, 0.5, { wait: i * 0.05, v: 0.16, type: 'sine' })); },
+});
 // yer: [gece mi, vuruş süresi, perde, ezgi]
-const MUS = { kiraz: [0, 0.2, 1, 0], bambu: [1, 0.27, 1, 0], kasaba: [1, 0.22, 1.122, 1], gol: [0, 0.24, 0.89, 1], ruzgar: [0, 0.18, 1.122, 1], magara: [1, 0.3, 0.84, 0], kar: [0, 0.22, 1.26, 0], tatli: [0, 0.17, 1.189, 0], gok: [0, 0.23, 1.0, 1], kule: [1, 0.2, 0.89, 1], boss: [1, 0.15, 1, 2] };
+const MUS = { pazar: [1, 0.19, 1.26, 1], orman: [1, 0.29, 1.0, 0], firtina: [1, 0.17, 0.94, 1], sato: [1, 0.23, 1.189, 0], tepe: [1, 0.18, 1.06, 1], kiraz: [0, 0.2, 1, 0], bambu: [1, 0.27, 1, 0], kasaba: [1, 0.22, 1.122, 1], gol: [0, 0.24, 0.89, 1], ruzgar: [0, 0.18, 1.122, 1], magara: [1, 0.3, 0.84, 0], kar: [0, 0.22, 1.26, 0], tatli: [0, 0.17, 1.189, 0], gok: [0, 0.23, 1.0, 1], kule: [1, 0.2, 0.89, 1], boss: [1, 0.15, 1, 2] };
 /* konuşma: aynı anda tek replik; yeni ipucu bekleyen eski ipucunun yerine geçer */
 async function speak(id) {
   const me = cur = { id, t: performance.now(), src: null };
   let b; if (ac) b = await Promise.race([load(id), new Promise(r => setTimeout(r, 1500))]);
   if (cur !== me) return;
+  if (['aferin', 'harika', 'super', 'yine', 'gizli', 'kapi'].includes(id)) FX.tada();
   const end = () => { if (cur === me) { cur = null; if (queue.length) speak(queue.shift()); } };
   me.t = performance.now();
   if (!b) { setTimeout(end, 2600); return; }

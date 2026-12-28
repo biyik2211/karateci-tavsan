@@ -67,10 +67,15 @@ const radish = A.radish; A.radish = (c, b, t) => {
 };
 /* karate efektleri: tavşanın çevresinde. x, y ayak noktası */
 A.fxBack = (c, x, y, atk, face, ch, t) => {
+  if (atk === 'dash') for (let i = 0; i < 5; i++) { const q = 26 + (i % 2) * 22, h = y - 12 - i * 13; line(c, [x - face * q, h, x - face * (q + 58 + (i * 37 % 30)), h], 6 - (i % 3), i % 2 ? '#bff8ff' : '#ffffff', null); }
   if (atk === 'gok') { for (let i = 0; i < 4; i++) { c.globalAlpha = 0.6 - i * 0.13; oval(c, x + Math.sin(t * 40 + i) * 4, y - 40 - i * 24, 26 - i * 4, 30 - i * 3, i % 2 ? '#ffd23f' : '#ff8a2a', null); } c.globalAlpha = 1; }
   if (ch > 0.12) { const k = Math.min(1, ch / 0.5); c.globalAlpha = 0.25 + 0.3 * k; oval(c, x, y - 34, 26 + 34 * k + Math.sin(t * 30) * 3 * k, 30 + 34 * k, k >= 1 ? '#ff8a2a' : '#ffe08a', null); c.globalAlpha = 1; if (k >= 1) for (let i = 0; i < 5; i++) { const a = t * 6 + i * TAU / 5; star(c, x + Math.cos(a) * 54, y - 34 + Math.sin(a) * 50, 7, '#ffd23f', 4, null); } }
 };
 A.fxFront = (c, x, y, atk, face, t) => {
+  if (atk === 'heli') {                                    // kulaklar pervane gibi döner
+    const a = Math.cos(t * 34) * 50; c.globalAlpha = 0.5; oval(c, x, y - 84, 54, 11, '#ffffff', '#ffb3c9', 3); c.globalAlpha = 1; line(c, [x - a, y - 84 - Math.sin(t * 34) * 5, x + a, y - 84 + Math.sin(t * 34) * 5], 9, '#fff6f2'); oval(c, x, y - 84, 6, 5, '#ffb3c9', INK, 2.4);
+    for (let i = 0; i < 3; i++) { const k = (t * 2.4 + i / 3) % 1; c.globalAlpha = 0.8 * (1 - k); line(c, [x - 16 + i * 16, y + 8 + k * 40, x - 16 + i * 16, y + 24 + k * 40], 4, '#ffffff', null); } c.globalAlpha = 1;
+  }
   if (atk === 'donen') { c.lineCap = 'round'; for (const [r, w, col] of [[78, 9, '#ffffffcc'], [64, 5, '#ffd23fcc']]) { c.beginPath(); c.ellipse(x, y - 28, r, r * 0.27, 0, t * 26 % TAU, t * 26 % TAU + 4.2); c.lineWidth = w; c.strokeStyle = col; c.stroke(); } }
   if (atk === 'ejder') { c.save(); c.translate(x + face * 74, y - 32); c.scale(face, 1); for (let i = 5; i > 0; i--) oval(c, -i * 13, Math.sin(t * 30 + i) * 7, 15 - i * 1.4, 14 - i * 1.4, i % 2 ? '#ffb347' : '#ff8a2a', INK, 2.6); oval(c, 8, 0, 25, 20, '#ff8a2a', INK, 3); c.beginPath(); c.moveTo(24, -4); c.lineTo(48, -13); c.lineTo(38, 0); c.lineTo(48, 12); c.lineTo(22, 9); c.closePath(); c.fillStyle = '#ffd23f'; c.fill(); c.lineWidth = 3; c.strokeStyle = INK; c.stroke(); for (const q of [-6, 6]) line(c, [q, -17, q - 9, -31], 4, '#ffd23f', INK, 3); oval(c, 11, -5, 5, 5, '#fff', INK, 2.2); oval(c, 12.5, -5, 2, 2, INK, null); c.restore(); }
 };
@@ -78,6 +83,8 @@ A.fxFront = (c, x, y, atk, face, t) => {
 A.demo = (c, x, y, s, id, belt, t) => {
   c.save(); c.translate(x, y); c.scale(s, s); const k = t % 1.8, B = (o, at, ch = 0) => { A.fxBack(c, o.x || 0, o.y, at, 1, ch, t); A.bunny(c, { x: 0, face: 1, belt, ear: -0.3, t, ...o }); A.fxFront(c, o.x || 0, o.y, at, 1, t); };
   if (id === 'don') { const on = k < 1.1; B({ y: 0, pose: on ? 'donen' : 'dur', face: on && Math.sin(t * 26) < 0 ? -1 : 1 }, on && 'donen'); }
+  if (id === 'ati') { const d = k > 0.7 && k < 1.05, q = k < 0.7 ? 0 : d ? (k - 0.7) / 0.35 : 1; B({ x: -34 + 68 * q, y: 0, pose: d ? 'ucan' : 'dur' }, d && 'dash'); }
+  if (id === 'uc') { const j = k < 0.35, h = k >= 0.35 && k < 1.35, yy = j ? -k / 0.35 * 10 : h ? -10 - (k - 0.35) * 26 : -36 * (1 - (k - 1.35) / 0.45); B({ y: yy, pose: h ? 'heli' : k > 1.35 ? 'suz' : 'zip' }, h && 'heli'); }
   if (id === 'gok') { const j = k < 0.6, d = k > 0.6 && k < 0.85, yy = j ? -Math.sin(k / 0.6 * Math.PI / 2) * 26 : d ? -26 + (k - 0.6) / 0.25 * 26 : 0; B({ y: yy, pose: j ? 'zip' : d ? 'gok' : 'dur' }, d && 'gok'); if (k > 0.85 && k < 1.15) for (const q of [-1, 1]) star(c, q * (30 + (k - 0.85) * 90), -4, 10, '#ffd23f', 5, INK); }
   if (id === 'ejd') { const ch = k < 0.95, p = k >= 0.95 && k < 1.45; B({ x: -22, y: 0, pose: p ? 'ejder' : 'dur' }, p && 'ejder', ch ? k : 0); }
   c.restore();
