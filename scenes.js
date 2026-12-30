@@ -59,12 +59,25 @@ const scenes = {
     { th: 'pazar', say: 'a_8', cast: [['asya', -110, { bere: 1, pose: 'sevin' }], ['cicek', 0], ['abla', 110, { mood: 'kirp', face: -1 }]] },
     { th: 'pazar', say: 's15_son', party: 1, cast: [['hoca', -330], ['kurbaga', -215, { hop: 1 }], ['asya', -120, { pose: 'sevin' }], ['abla', -15, { pose: 'selam', mood: 'gulus' }], ['kont', 120], ['karga', 235], ['turp', 335]] },
   ],
+  /* Kayıp Renkler: Kont'un makinesi bozulur, renkler kaçar */
+  b16: [{ th: 'pazar', say: 'n_8', cast: [A, ['abla', -10, { mood: 'gulus' }], ['kont', 120], ['makine', 260]] }, { th: 'pazar', say: 'n_9', cast: [['asya', -170, { mood: 'ah' }], ['abla', -50, { mood: 'saskin' }], ['kont', 90, { sad: 1 }], ['makine', 260]] }, { th: 'pazar', say: 'a_12', cast: [A, ['abla', 0, { pose: 'selam', mood: 'gulus' }], ['kont', 150, { sad: 1 }]] }, { th: 'kiraz', say: 's16_1', cast: [H, A, ['toplar', 100]] }],
+  s16: [{ th: 'kiraz', say: 's16_son', cast: [H, ['asya', -60, { pose: 'sevin' }], ['kusak2', 130]] }],
+  b17: [{ th: 'tatli', say: 'a_13', cast: [A, ['abla', 10, { mood: 'gulus' }], T] }], s17: [{ th: 'tatli', say: 't_4', cast: [['asya', -120, { pose: 'sevin' }], ['kusak2', 20], T] }],
+  b18: [{ th: 'ruzgar', say: 'f_5', cast: [A, ['kurbaga', 0], ['canlar', 200]] }], s18: [{ th: 'ruzgar', say: 'f_6', cast: [['asya', -120, { pose: 'sevin' }], ['kurbaga', 20, { hop: 1 }], ['kusak2', 190]] }],
+  b19: [{ th: 'gok', say: 'a_14', cast: [A, ['abla', 60, { mood: 'gulus', face: -1 }]] }], s19: [{ th: 'gok', say: 'a_15', cast: [['asya', -110, { pose: 'sevin' }], ['abla', 20, { pose: 'selam', mood: 'gulus' }], ['kusak2', 190]] }],
+  b20: [{ th: 'orman', say: 'n_10', cast: [A, ['kont', 40, { sad: 1 }], ['canavar', 240]] }], s20: [{ th: 'orman', say: 'a_16', cast: [A, ['abla', 10, { mood: 'gulus' }], ['canavar', 190, { mutlu: 1, renk: 3 }]] }, { th: 'orman', say: 'n_11', cast: [['asya', -170, { pose: 'sevin' }], ['canavar', 0, { mutlu: 1, renk: 3 }], ['kont', 190]] }],
+  b21: [{ th: 'gol', say: 'f_7', cast: [A, ['kurbaga', 110]] }], s21: [{ th: 'gol', say: 's21_son', cast: [H, ['asya', -60, { pose: 'sevin' }], ['kusak2', 130]] }],
+  b22: [{ th: 'magara', say: 'k_4', cast: [A, ['kostebek', 130]] }], s22: [{ th: 'magara', say: 'k_5', cast: [['asya', -120, { pose: 'sevin' }], ['kusak2', 10], ['kostebek', 180]] }],
+  b23: [{ th: 'pazar', say: 'g_10', cast: [A, ['kek', 30], ['karga', 190]] }], s23: [{ th: 'pazar', say: 'g_11', cast: [['asya', -120, { pose: 'sevin' }], ['kek', 20], ['karga', 170]] }],
+  b24: [{ th: 'kar', say: 'a_17', cast: [A, ['abla', 10, { mood: 'gulus' }], ['agac', 200]] }], s24: [{ th: 'kar', say: 'a_18', party: 1, cast: [['asya', -170, { pose: 'sevin' }], ['abla', -40, { pose: 'selam', mood: 'gulus' }], ['agac', 130, { on: 1 }], ['kont', 290]] }],
+  b25: [{ th: 'tepe', say: 'n_12', cast: [A, ['abla', 0, { mood: 'gulus' }], ['kont', 130], ['makine', 280]] }],
+  s25: [{ th: 'pazar', say: 'n_13', party: 1, cast: [['asya', -200, { pose: 'sevin' }], ['kont', -40], ['makine', 150, { on: 1 }]] }, { th: 'pazar', say: 's25_son', party: 1, cast: [['hoca', -330], ['kurbaga', -220, { hop: 1 }], ['asya', -120, { pose: 'sevin' }], ['abla', -10, { pose: 'selam', mood: 'gulus' }], ['kusak2', 110], ['kont', 200], ['karga', 310]] }],
   kacir: [
     { th: 'pazar', say: 'n_1', cast: [['asya', -170, { mood: 'ah' }], ['abla', -30, { mood: 'saskin' }], ['kont', 190]] },
     { th: 'pazar', say: 'a_2', cast: [['asya', -200, { mood: 'ah' }], ['kacir', 110]] },
   ],
 };
-const FITS = 8;                                             // Şahsenem'in kıyafet sayısı (çizimleri art4.js)
+const FITS = 9;                                             // Şahsenem'in kıyafet sayısı (çizimleri art4.js)
 function nextFit(album, last) {                             // önce albümde olmayanlar, aynısı üst üste gelmez
   const all = [...Array(FITS).keys()].filter(i => i !== last), neu = all.filter(i => !album[i]), a = neu.length ? neu : all; return a[Math.random() * a.length | 0];
 }

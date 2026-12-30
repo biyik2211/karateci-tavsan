@@ -20,6 +20,17 @@ A.beanie = (c, col = '#3f8f6b', hi = '#8fd0ae') => {
   A.plumeria(c, 17, -14, 0.7, 0.3);
 };
 
+/* altın boynuzlu taç, baş merkezine göre */
+function horns(c) {
+  for (const d of [-1, 1]) {
+    const m = d > 0 ? 2 : 0;
+    shape(c, c => { c.moveTo(d * 15 + m, -19); c.bezierCurveTo(d * 27 + m, -19, d * 33 + m, -29, d * 32 + m, -40); c.quadraticCurveTo(d * 31.5 + m, -51, d * 24 + m, -60); c.bezierCurveTo(d * 45 + m, -50, d * 48 + m, -14, d * 21 + m, -8); }, '#d9a531', INK, 2.6);
+    curve(c, c => { c.moveTo(d * 24 + m, -14.5); c.bezierCurveTo(d * 37 + m, -20, d * 39 + m, -38, d * 32.5 + m, -50); }, '#ffe59a', 2.3);
+  }
+  shape(c, c => { c.moveTo(-26, -8); c.quadraticCurveTo(-24, -19, -12, -21); c.lineTo(3, -25); c.lineTo(17, -21); c.quadraticCurveTo(26, -18, 27, -8); c.quadraticCurveTo(18, -14, 11, -13); c.lineTo(4, -5); c.lineTo(-3, -13); c.quadraticCurveTo(-16, -15, -26, -8); }, '#eebb44', INK, 2.6);
+  curve(c, c => { c.moveTo(-20, -14); c.quadraticCurveTo(-10, -18, -1, -16.5); c.lineTo(4, -11); c.lineTo(9, -16.5); c.quadraticCurveTo(17, -17, 22, -13.5); }, '#fff0b8', 2);
+}
+
 /* baş, merkezine göre. m: dur gulus kirp saskin kizgin uyku */
 function head(c, m, t, sw, back, x = {}) {
   if (back && x.orgu) {                                     // iki örgü
@@ -65,30 +76,32 @@ function head(c, m, t, sw, back, x = {}) {
   for (const x of [-20.5, 24.5]) { c.beginPath(); c.arc(x, 15 , 3.5, 0, TAU); c.lineWidth = 3.8; c.strokeStyle = INK; c.stroke(); c.lineWidth = 1.9; c.strokeStyle = GOLD; c.stroke(); }
   if (x.orgu) for (const d of [-1, 1]) { for (let i = 0; i < 4; i++) { const px = d * (26 + i * 0.8) + sw * i * 0.25, py = 17 + i * 6.6; oval(c, px, py, 5.6 - i * 0.4, 4.9, HAIR, HK, 2.2, d * 0.35); curve(c, c => { c.moveTo(px - 2.4, py - 1.6); c.lineTo(px + 0.6, py + 0.6); }, SHEEN, 1.4); } const ex = d * 29 + sw, ey = 43; shape(c, c => { c.moveTo(ex - 3, ey - 1); c.lineTo(ex - 4 + d, ey + 8); c.lineTo(ex + 4 + d, ey + 8); c.lineTo(ex + 3, ey - 1); }, HAIR, HK, 2); oval(c, ex, ey - 1, 3.6, 2.2, '#ff5f9a', INK, 1.6); }
   if (x.gozluk) { for (const q of [-4.5, 13.5]) { A.rr(c, q - 7.6, -5, 15.2, 12, 4.6); c.fillStyle = '#2a2140'; c.fill(); c.lineWidth = 2.6; c.strokeStyle = INK; c.stroke(); curve(c, c => { c.moveTo(q - 4, 2); c.lineTo(q, -2.4); c.moveTo(q - 0.4, 3); c.lineTo(q + 2.6, -0.4); }, '#a79be0', 1.7); } curve(c, c => { c.moveTo(2.4, -1); c.lineTo(6.6, -1); }, INK, 3); }
-  if (x.bere) A.beanie(c, x.bere[0], x.bere[1]); else if (!x.nof) A.plumeria(c, -17, -14, 0.92, -0.3);
+  if (x.tac) horns(c); else if (x.bere) A.beanie(c, x.bere[0], x.bere[1]); else if (!x.nof) A.plumeria(c, -17, -14, 0.92, -0.3);
 }
 function cup(c, x, y, t) { c.save(); c.translate(x, y); c.scale(1.5, 1.5); c.translate(-x, -y); oval(c, x, y + 7, 8, 2.6, '#fff', INK, 1.8); shape(c, c => { c.moveTo(x - 4.6, y - 5); c.quadraticCurveTo(x - 1.6, y, x - 4.4, y + 5); c.lineTo(x + 4.4, y + 5); c.quadraticCurveTo(x + 1.6, y, x + 4.6, y - 5); }, '#c8452a', INK, 1.8); curve(c, c => { c.moveTo(x, y - 8); c.quadraticCurveTo(x + 3 * Math.sin(t * 3), y - 13, x, y - 18); }, '#ffffffbb', 1.8); c.restore(); }
 A.dovme = true;                                             // koldaki yunus
-A.sisHead = (c, x, y, s, m, t) => { c.save(); c.translate(x, y); c.scale(s, s); const w = Math.sin(t * 1.8) * 1.4; const Q = A.FITS[A.sisFit], X = { orgu: Q.orgu, gozluk: Q.gozluk, bere: Q.bere }; head(c, m, t, w, 1, X); head(c, m, t, w, 0, X); c.restore(); };
+A.sisHead = (c, x, y, s, m, t) => { c.save(); c.translate(x, y); c.scale(s, s); const w = Math.sin(t * 1.8) * 1.4; const Q = A.FITS[A.sisFit], X = { orgu: Q.orgu, gozluk: Q.gozluk, bere: Q.bere, tac: Q.tac }; head(c, m, t, w, 1, X); head(c, m, t, w, 0, X); c.restore(); };
 
-/* 8 kıyafet, sırası kayıtta durur: araya ekleme, sona ekle */
+/* kıyafetler, sırası kayıtta durur: araya ekleme, sona ekle */
 A.FITS = [{ ad: 'Mavi elbise', fit: 'mavi' }, { ad: 'Krem elbise', fit: 'krem' }, { ad: 'Örgülü saç', fit: 'macera', orgu: 1, ust: '#ffffff', alt: '#d9c19a', kemer: 1 }, { ad: 'Güneş gözlüğü', fit: 'macera', orgu: 1, gozluk: 1, ust: '#c3aef5', alt: '#5a6f9e', kemer: 1 },
-  { ad: 'Kırmızı kazak', fit: 'macera', ust: '#e8485a', kol: '#e8485a', alt: '#5a6f9e', dik: 1 }, { ad: 'Turkuaz etek', fit: 'macera', ust: '#8fd6e8', alt: '#5fa3b8', etek: 1 }, { ad: 'Sarı bluz', fit: 'macera', ust: '#ffd95c', alt: '#3a3450', orgu: 1, bere: ['#efe6d6', '#c9b48e'] }, { ad: 'Gri kapüşonlu', fit: 'macera', ust: '#b9bcc9', kol: '#b9bcc9', alt: '#3a3450', kapson: 1, bere: ['#3f8f6b', '#8fd0ae'] }];
+  { ad: 'Kırmızı kazak', fit: 'macera', ust: '#e8485a', kol: '#e8485a', alt: '#5a6f9e', dik: 1 }, { ad: 'Turkuaz etek', fit: 'macera', ust: '#8fd6e8', alt: '#5fa3b8', etek: 1 }, { ad: 'Sarı bluz', fit: 'macera', ust: '#ffd95c', alt: '#3a3450', orgu: 1, bere: ['#efe6d6', '#c9b48e'] }, { ad: 'Gri kapüşonlu', fit: 'macera', ust: '#b9bcc9', kol: '#b9bcc9', alt: '#3a3450', kapson: 1, bere: ['#3f8f6b', '#8fd0ae'] },
+  { ad: 'Boynuzlu taç', fit: 'macera', ust: '#3d3a4c', kol: '#3d3a4c', alt: '#2a2836', tac: 1, yaka: 1, pelerin: '#2f9e6a' }];
 A.BERE = [['#3f8f6b', '#8fd0ae'], ['#3fa9d6', '#b4e6fa'], ['#efe6d6', '#c9b48e']];
 A.sisFit = 0;
 
 /* tam boy; ayak hizası y. o.fit: A.FITS sırası; pose: dur selam baris uyku asili */
 A.sister = (c, o) => {
-  const { pose = 'dur', t = 0, s = 1 } = o, talk = o.talk, m = o.mood || 'dur', hang = pose === 'asili', Q = A.FITS[o.fit ?? A.sisFit], fit = Q.fit, mac = fit === 'macera', X = { nof: hang, orgu: Q.orgu, gozluk: Q.gozluk && m !== 'uyku', bere: Q.bere }, br = Math.sin(t * 2.4) * 0.7, sw = Math.sin(t * 1.8) * 1.4 + (o.wind || 0);
-  c.save(); c.translate(o.x, o.y); c.scale(s * (o.face || 1), s); if (hang) c.rotate(Math.sin(t * 2.5) * 0.05);
+  const { pose = 'dur', t = 0, s = 1 } = o, talk = o.talk, m = o.mood || 'dur', hang = pose === 'asili', Q = A.FITS[o.fit ?? A.sisFit], fit = Q.fit, mac = fit === 'macera', X = { nof: hang, orgu: Q.orgu, gozluk: Q.gozluk && m !== 'uyku', bere: Q.bere, tac: Q.tac }, br = Math.sin(t * 2.4) * 0.7, sw = Math.sin(t * 1.8) * 1.4 + (o.wind || 0);
+  c.save(); c.translate(o.x, o.y); c.scale(s * (o.face || 1), s); if (hang) c.rotate(Math.sin(t * 2.5) * 0.05); const kos = pose === 'kos', zip = pose === 'zip', ph = o.ph || 0; if (kos) { c.translate(0, -Math.abs(Math.sin(ph)) * 3); c.rotate(0.09); } if (pose === 'op') c.rotate(0.17);
   c.save(); c.translate(1, -73 - br); if (pose === 'uyku') c.rotate(0.16); head(c, m, t, sw, 1, X); c.restore();
   const k = hang ? Math.sin(t * 5) * 3 : 0;
-  for (const [x, fx] of [[-6, -7 - k], [6, 7 + k]]) { line(c, [x, -22, x, -10, fx, -5 + (hang ? 4 : 0)], mac && !Q.etek ? 9 : 7.5, mac && !Q.etek ? Q.alt : FUR); oval(c, fx + 3.5, -3.6 + (hang ? 4 : 0), 8, 4.6, FUR, INK, 2.4); }
+  if (Q.pelerin) { const e = sw * 1.4; shape(c, c => { c.moveTo(-9, -53); c.bezierCurveTo(-20, -44, -22, -24, -28 + e, -5); c.quadraticCurveTo(-14 + e, 0, 0 + e, -4); c.quadraticCurveTo(14 + e, 0, 27 + e, -6); c.bezierCurveTo(21, -26, 20, -44, 10, -53); }, Q.pelerin); curve(c, c => { c.moveTo(-15, -36); c.quadraticCurveTo(-18, -20, -20 + e, -7); c.moveTo(15, -36); c.quadraticCurveTo(18, -20, 19 + e, -8); }, '#227a50', 2); }
+  for (const [x, fx0, i] of [[-6, -7 - k, 0], [6, 7 + k, 1]]) { const a = ph + i * Math.PI, fx = kos ? Math.sin(a) * 15 : zip ? fx0 * (i ? 1.5 : 1.8) : fx0, up = kos ? Math.max(0, Math.cos(a)) * 9 : zip ? 5 + i * 5 : 0; c.save(); c.translate(0, -up * 0.5); line(c, [x, -22, x + (kos ? fx * 0.35 : 0), -11, fx, -5 + (hang ? 4 : 0) - up * 0.5], mac && !Q.etek ? 9 : 7.5, mac && !Q.etek ? Q.alt : FUR); oval(c, fx + 3.5, -3.6 + (hang ? 4 : 0) - up * 0.5, 8, 4.6, FUR, INK, 2.4); c.restore(); }
   oval(c, -17, -28, 5.5, 5.5, FUR, INK, 2.4);
   const arm = (x, p, nails = 1) => { line(c, [x, -48, p[0], p[1], p[2], p[3]], Q.kol ? 7.2 : 6.4, Q.kol || FUR, INK, 4.8); oval(c, p[2], p[3], 4.9, 4.7, FUR, INK, 2.2); if (nails) for (const d of [-2.6, 0, 2.6]) oval(c, p[2] + d, p[3] + (p[3] < -55 ? -3.4 : 3.2), 1.05, 1.5, '#e8304f', null); };
   const wave = Math.sin(t * 7) * 4;
-  arm(-9, hang ? [-19, -42, -9, -38] : pose === 'uyku' ? [-17, -40, -8, -36] : [-21, -40, -20, -27]);
-  if (A.dovme && !Q.kol && !hang && pose !== 'uyku') { c.save(); c.translate(-18.4, -37.5); c.rotate(-0.25); shape(c, c => { c.moveTo(3.4, 0.6); c.quadraticCurveTo(1.6, -2.2, -0.2, -1.9); c.lineTo(-1.2, -3.2); c.lineTo(-1.5, -1.5); c.quadraticCurveTo(-3, -0.6, -3.4, 1.2); c.lineTo(-4.6, 2.4); c.lineTo(-2.9, 2.2); c.lineTo(-2, 3.2); c.quadraticCurveTo(-2, 0.6, 0.6, 0.7); c.quadraticCurveTo(2, 1, 3.4, 0.6); }, '#5f74a8', null); c.restore(); }   // yunus dövmesi
+  arm(-9, hang ? [-19, -42, -9, -38] : pose === 'uyku' ? [-17, -40, -8, -36] : kos ? [-19, -41, -19 + Math.sin(ph) * 9, -31] : zip ? [-23, -46, -30, -58] : [-21, -40, -20, -27]);
+  if (A.dovme && !Q.kol && !hang && !kos && !zip && pose !== 'uyku') { c.save(); c.translate(-18.4, -37.5); c.rotate(-0.25); shape(c, c => { c.moveTo(3.4, 0.6); c.quadraticCurveTo(1.6, -2.2, -0.2, -1.9); c.lineTo(-1.2, -3.2); c.lineTo(-1.5, -1.5); c.quadraticCurveTo(-3, -0.6, -3.4, 1.2); c.lineTo(-4.6, 2.4); c.lineTo(-2.9, 2.2); c.lineTo(-2, 3.2); c.quadraticCurveTo(-2, 0.6, 0.6, 0.7); c.quadraticCurveTo(2, 1, 3.4, 0.6); }, '#5f74a8', null); c.restore(); }   // yunus dövmesi
   // elbise
   const h = Math.sin(t * 2.6) * 1.2 + (o.wind || 0) * 0.5;
   if (fit === 'krem') {
@@ -102,7 +115,7 @@ A.sister = (c, o) => {
     if (Q.etek) { shape(c, c => { c.moveTo(-9, -36); c.quadraticCurveTo(-14, -22, -17 + h, -7); c.quadraticCurveTo(0, -2, 18 + h, -7); c.quadraticCurveTo(15, -22, 10, -36); }, Q.alt); curve(c, c => { c.moveTo(-6, -29); c.quadraticCurveTo(-9, -20, -9 + h, -11); c.moveTo(3, -29); c.quadraticCurveTo(4, -20, 4 + h, -9); }, '#8cc7d8', 1.8); }
     else shape(c, c => { c.moveTo(-9, -36); c.quadraticCurveTo(-14, -26, -12, -15); c.lineTo(-1, -15); c.lineTo(0.5, -20); c.lineTo(2, -15); c.lineTo(13, -15); c.quadraticCurveTo(15, -26, 10, -36); }, Q.alt);
     if (Q.kapson) oval(c, 0.5, -52, 13.5, 5.4, Q.ust, INK, 2.4);
-    shape(c, c => { c.moveTo(-9, -53); c.quadraticCurveTo(-11, -43, -10.4, -32); c.quadraticCurveTo(0.5, -29, 11.4, -32); c.quadraticCurveTo(12, -43, 10, -53); if (Q.dik || Q.kapson) c.quadraticCurveTo(1, -49, -9, -53); else { c.lineTo(6, -53); c.quadraticCurveTo(1, -43.5, -4, -53); } }, Q.ust);
+    shape(c, c => { c.moveTo(-9, -53); c.quadraticCurveTo(-11, -43, -10.4, -32); c.quadraticCurveTo(0.5, -29, 11.4, -32); c.quadraticCurveTo(12, -43, 10, -53); if (Q.dik || Q.kapson || Q.yaka) c.quadraticCurveTo(1, -49, -9, -53); else { c.lineTo(6, -53); c.quadraticCurveTo(1, -43.5, -4, -53); } }, Q.ust);
     if (Q.kapson) curve(c, c => { c.moveTo(-3, -50); c.lineTo(-3.6, -43); c.moveTo(4.4, -50); c.lineTo(5, -43); c.moveTo(-5, -33); c.lineTo(-3, -38); c.lineTo(4.6, -38); c.lineTo(6.6, -33); }, '#ffffff', 1.7);
     if (Q.dik) { c.fillStyle = '#fff'; c.save(); c.translate(1, -40); c.beginPath(); c.moveTo(0, 4); c.bezierCurveTo(-7, -1, -3, -6, 0, -2); c.bezierCurveTo(3, -6, 7, -1, 0, 4); c.fill(); c.restore(); }
     if (Q.kemer) { line(c, [-10, -32, 0.5, -29.6, 11, -32], 3, '#8a5a3c', INK, 3); A.rr(c, -2.6, -32.6, 6.4, 5.4, 1.4); c.fillStyle = GOLD; c.fill(); c.lineWidth = 1.6; c.strokeStyle = INK; c.stroke(); }
@@ -114,8 +127,9 @@ A.sister = (c, o) => {
   line(c, [8, -34, 13 + h, -30, 14 + h * 2, -22], 2.6, DR2, INK, 3); line(c, [8, -34, 10 + h, -29, 9 + h * 2, -23], 2.6, DR2, INK, 3); oval(c, 8, -34.6, 3, 2.7, DR2, INK, 1.9);
   shape(c, c => { c.moveTo(-4, -53); c.lineTo(1.5, -45); c.lineTo(6, -53); }, FUR, INK, 1.8);
   }
-  if (!Q.kapson && !Q.dik) curve(c, c => { c.moveTo(-3.6, -52); c.quadraticCurveTo(1.5, -46.4, 5.8, -52); }, '#e0a21c', 1.5);
-  const P = pose === 'selam' ? [27, -40, 38 + wave, -60] : pose === 'baris' ? [27, -40, 37, -58] : hang ? [20, -42, 7, -40] : pose === 'uyku' ? [19, -40, 9, -38] : [21, -41, 19, -27];
+  if (Q.yaka) { A.rr(c, -5.6, -56.5, 13, 6.4, 3); c.fillStyle = Q.ust; c.fill(); c.lineWidth = 2; c.strokeStyle = INK; c.stroke(); curve(c, c => { c.moveTo(-3.6, -50); c.lineTo(0.6, -43.5); c.lineTo(4.8, -50); }, '#dfe3f2', 1.3); star(c, 0.6, -40.6, 4.4, '#f4f6ff', 8, null, 0.4); }
+  if (!Q.kapson && !Q.dik && !Q.yaka) curve(c, c => { c.moveTo(-3.6, -52); c.quadraticCurveTo(1.5, -46.4, 5.8, -52); }, '#e0a21c', 1.5);
+  const P = pose === 'selam' ? [27, -40, 38 + wave, -60] : pose === 'baris' ? [27, -40, 37, -58] : hang ? [20, -42, 7, -40] : pose === 'uyku' ? [19, -40, 9, -38] : pose === 'op' ? [20, -44, 27, -48] : kos ? [20, -41, 20 - Math.sin(ph) * 9, -31] : zip ? [25, -47, 32, -59] : [21, -41, 19, -27];
   const front = () => {
   if (pose === 'baris') for (const d of [-3, 3.4]) line(c, [P[2] + d * 0.5, P[3] - 2, P[2] + d * 1.5, P[3] - 11], 3.2, FUR, INK, 3.4);
   arm(9, P, pose !== 'baris');
@@ -125,6 +139,15 @@ A.sister = (c, o) => {
   c.save(); c.translate(1, -73 - br); if (pose === 'uyku') c.rotate(0.16); head(c, m, t, sw, 0, X); if (talk) oval(c, 5.6, 11.6, 3.4, 1.4 + Math.abs(Math.sin(t * 14)) * 3.4, '#d4476f', INK, 1.8); c.restore(); if (up) front(); if (o.cay) cup(c, 25, -35, t);
   if (pose === 'uyku') { c.fillStyle = '#7a6bb0'; [[-34, -92, 11], [-42, -104, 15], [-50, -119, 20]].forEach(([x, y, q], i) => { c.font = `bold ${q}px ${A.FONT}`; c.fillText('z', x + Math.sin(t * 2 + i) * 2, y); }); }
   c.restore();
+};
+
+/* kalp: dolu 0-1 arası alttan dolar; oyunda yanındaki Şahsenem */
+A.kalpYol = (c, x, y, r) => { c.beginPath(); c.moveTo(x, y + r); c.bezierCurveTo(x - r * 1.75, y - r * 0.1, x - r * 0.85, y - r * 1.35, x, y - r * 0.45); c.bezierCurveTo(x + r * 0.85, y - r * 1.35, x + r * 1.75, y - r * 0.1, x, y + r); c.closePath(); };
+A.kalp = (c, x, y, r, dolu = 1, col = '#ff5f9a') => { A.kalpYol(c, x, y, r); c.fillStyle = '#fffaf0'; c.fill(); if (dolu > 0) { c.save(); c.clip(); c.fillStyle = col; c.fillRect(x - r * 1.5, y + r - r * 2 * dolu, r * 3, r * 2 * dolu + 2); c.restore(); } A.kalpYol(c, x, y, r); c.lineWidth = r * 0.22; c.lineJoin = 'round'; c.strokeStyle = INK; c.stroke(); };
+A.yoldas = (c, a, x, y, t, sevin) => {
+  const op = a.st === 'op', yeni = a.st === 'uc', yur = a.on && Math.abs(a.hiz) > 40;
+  if (yeni) A.crow(c, { x, y: y - 96, st: 'uc', dir: a.face, happy: 1, s: 0.9, t: 0 }, t, false);
+  A.sister(c, { x, y, s: 1.0, face: a.face, t, ph: a.ph, pose: yeni ? 'asili' : op ? 'op' : sevin ? 'selam' : !a.on ? 'zip' : yur ? 'kos' : 'dur', mood: op ? 'uyku' : sevin || yur ? 'gulus' : 'dur', wind: yur ? -5 : 0 });
 };
 
 /* Yeni kötü: Kont Karakanat */

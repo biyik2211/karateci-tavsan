@@ -49,6 +49,12 @@ Object.assign(FX, {
   crystal: () => [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, 0.7, { wait: i * 0.06, v: 0.18, type: 'sine' })), star: () => [784, 1047, 1319, 1568, 2093, 2637].forEach((f, i) => tone(f, 0.6, { wait: i * 0.08, v: 0.22, type: 'sine' })),
 });
 Object.assign(FX, {
+  topvur: () => { noise(0.08, 700, 0.35, 300); tone(260, 0.16, { to: 420, v: 0.25 }); }, oturdu: () => [659, 988].forEach((f, i) => tone(f, 0.2, { wait: i * 0.08, v: 0.24 })), yanlis: () => tone(330, 0.22, { to: 247, v: 0.18, type: 'sine' }), itme: () => noise(0.18, 260, 0.2, 180), cevir: () => { FX.tink(); tone(700, 0.18, { to: 900, v: 0.14 }); }, kulac: () => noise(0.22, 500, 0.22, 1400),
+  esya: () => FX.gold(), kilitac: () => { noise(0.3, 300, 0.35, 900); tone(392, 0.3, { to: 784, v: 0.2 }); }, cozuldu: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.28, { wait: i * 0.08, v: 0.22 })),
+  vurdu: () => { noise(0.1, 900, 0.4, 300); tone(200, 0.14, { to: 120, v: 0.3, type: 'square' }); }, ates: () => { noise(0.1, 1500, 0.35, 500); tone(420, 0.1, { to: 200, v: 0.2 }); }, seker: () => { FX.tink(); noise(0.14, 700, 0.35, 2800); }, semsiye: () => FX.seker(),
+  kalkan: () => { tone(500, 0.3, { to: 1500, v: 0.25, type: 'sine' }); noise(0.2, 2000, 0.2, 5000); }, ninni: () => [659, 587, 494, 587, 659].forEach((f, i) => tone(f, 0.5, { wait: i * 0.18, v: 0.16, type: 'sine' })), kardes: () => { noise(0.4, 500, 0.5, 3000); [523, 784, 1047].forEach((f, i) => tone(f, 0.3, { wait: i * 0.07, v: 0.22 })); }, gaz: () => noise(0.6, 500, 0.2, 250),
+  seri: () => [784, 988, 1319].forEach((f, i) => tone(f, 0.16, { wait: i * 0.05, v: 0.16 })),
+  opucuk: () => { tone(900, 0.09, { to: 1700, v: 0.3, type: 'sine' }); [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, 0.4, { wait: 0.1 + i * 0.07, v: 0.18, type: 'sine' })); }, firlat: () => noise(0.18, 900, 0.25, 2600), sersemledi: () => [1200, 1000, 1200].forEach((f, i) => tone(f, 0.1, { wait: i * 0.08, v: 0.14 })),
   ride: () => { noise(0.6, 400, 0.4, 2600); [523, 659, 784].forEach((f, i) => tone(f, 0.25, { wait: i * 0.09, v: 0.2 })); }, puf: () => noise(0.25, 1800, 0.3, 400),
   ayna: () => { [988, 1319, 1568].forEach((f, i) => tone(f, 0.5, { wait: i * 0.05, v: 0.16, type: 'sine' })); },
 });
@@ -71,6 +77,7 @@ const V = {
   list(ids) { V.hush(); queue = ids.slice(1); speak(ids[0]); },
   praise(id) { const n = performance.now() / 1000; if (cur || queue.length || n - lastPraise < 7) return; lastPraise = n; speak(id); },
   hush() { queue = []; const c = cur; cur = null; if (c && c.src) try { c.src.stop(); } catch (e) {} },
+  nota(n) { tone([523, 659, 784, 988][n % 4], 0.7, { v: 0.34, type: 'triangle' }); tone([523, 659, 784, 988][n % 4] * 2, 0.4, { v: 0.1, type: 'sine' }); },
   mute(m) { muted = m; if (master) master.gain.value = m ? 0 : 1; },
   sleep(on) { if (ac) on ? ac.suspend().catch(() => {}) : ac.resume().catch(() => {}); },
   music(t) { theme = t; beat = 0; next = 0; },

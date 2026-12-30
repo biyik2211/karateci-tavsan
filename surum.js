@@ -8,7 +8,7 @@ function bak() {
 }
 function gec() {                                            // bölümün ortasında yenilemez, menüyü bekler; aynı sürüm için bir kez dener
   if (!yeni || Oyun.scr !== 'menu' || new URLSearchParams(location.search).get('s') === String(yeni)) return;
-  const s = yeni; yeni = 0; location.replace('./?s=' + s);  // adres değişince telefon eski sayfayı hafızasından açamaz
+  const s = yeni; yeni = 0; location.replace('./?s=' + s + (new URLSearchParams(location.search).has('dene') ? '&dene' : ''));  // adres değişince telefon eski sayfayı hafızasından açamaz
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) bak(); }); addEventListener('pageshow', e => { if (e.persisted) bak(); });
 setInterval(gec, 1000); bak();
