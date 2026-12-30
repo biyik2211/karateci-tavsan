@@ -221,64 +221,121 @@ function text(s, x, y, px, col = '#fff', al = 'center', ink = A.INK, lw = 0.2) {
 let seriler = [];                                           // art arda yenince çıkan yazı
 function text2(c, s, x, y, px) { c.font = `bold ${px}px ${A.FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = px * 0.24; c.strokeStyle = A.INK; c.strokeText(s, x, y); c.fillStyle = '#ffd23f'; c.fillText(s, x, y); }
 const goal = L => L.oda ? (c, x, y, s, t) => A.kusak(c, x, y, s, t) : L.no > 10 ? A.flower : A.piece;            // bölüm sonu: yıldız ya da Şahsenem'in çiçeği
+/* Hareketler saklanan karelere yuvarlanır (gl.js kare): aynı duruş ikinci kez çizilmez, telefonda akıcılığın asıl kaynağı budur */
+const adimNo = (t, per, n) => ((Math.floor(t / per * n) % n) + n) % n, PER = Math.PI * 2;
+const SALLA = { kiraz: [0], kasaba: [0], gol: [0], gok: [1, 2], pazar: [0], firtina: [0, 2], tepe: [0], ruzgar: [2] };      // rüzgârda sallanan süsler
+const KUTU = { b: [-73, -124, 64, 17], kayan: [-90, -109, 38, 43], vur: [-77, -115, 36, 34], ucan: [-74, -116, 46, 32], selam: [-73, -124, 83, 17],           // ölçülmüş sınırlar + 3 piksel
+  domates: [-31, -66, 30, 6], biber: [-24, -62, 24, 6], patlican: [-37, -66, 36, 5], lahana: [-51, -61, 51, 6], kestane: [-38, -65, 38, 12], ninja: [-42, -83, 42, 6], balkabagi: [-42, -103, 42, 6] };
+function tavsan(R, x, y, o) {                                // o: pose, ph, k, belt, ear, mood, rot, face
+  const T0 = o.T ?? T, e = Math.round(o.ear / 0.2), L = A.look, po = o.pose; let t = 1, n = 0, ph = 0, k = 1;
+  if (po === 'kos') { n = adimNo(o.ph, PER, 14); ph = n * PER / 14; t = 1 + ph / 13; }
+  else if (po === 'dur') { n = T0 % 3.7 < 0.12 ? 0 : 1 + adimNo(T0, PER / 3, 12); t = n ? 1 + (n - 1) * PER / 36 : 0; }
+  else if (po === 'heli') { n = adimNo(T, PER / 12, 6); t = 1 + n * PER / 72; } else if (po === 'suz') { n = adimNo(T, PER / 5, 16); t = 1 + n * PER / 80; } else if (po === 'sevin') { n = adimNo(T, PER / 12, 8); t = n * PER / 96 + PER / 6; }
+  else if (po === 'selam' || po === 'yumruk') { n = Math.round(o.k * 8); k = n / 8; }
+  R.kare(tavsan, ['b', po, n, e, o.belt, o.mood, L.gi, L.hat, L.back, save.bow, BOW[save.bow][0] ? '' : Math.floor(T0 / 2) % 6].join(), x, y, KUTU[po] || KUTU.b, c => A.bunny(c, { x: 0, y: 0, face: 1, pose: po, ph, k, belt: o.belt, ear: e * 0.2, t, mood: o.mood }), { rot: o.rot, face: o.face });
+}
+const efO = {}, efA = {};
+function efektArka(R, x, y, f, face, ch) {
+  if (f === 'dash') R.kare(efA, 'dash', x, y, [-150, -90, 20, 10], c => A.fxBack(c, 0, 0, 'dash', 1, 0, 0), { face });
+  if (f === 'gok') { const n = adimNo(T, PER / 40, 4); R.kare(efA, 'gok' + n, x, y, [-50, -150, 50, 10], c => A.fxBack(c, 0, 0, 'gok', 1, 0, n * PER / 160)); }
+  if (ch > 0.12) { const k = Math.min(8, Math.round(ch * 16)), n = k > 7 ? adimNo(T, PER / 30, 5) : 0; R.kare(efA, 'sarj' + k + n, x, y, [-80, -120, 80, 50], c => A.fxBack(c, 0, 0, '', 1, k / 16, n * PER / 150)); }
+}
+function efektOn(R, x, y, f, face) {
+  const [per, n, b] = { heli: [1 / 2.4, 10, [-70, -110, 70, 80]], donen: [PER / 26, 8, [-95, -65, 95, 10]], ejder: [PER / 30, 6, [-40, -80, 140, 20]] }[f] || []; if (!n) return;
+  const i = adimNo(T, per, n); R.kare(efO, f + i, x, y, b, c => A.fxFront(c, 0, 0, f, 1, i * per / n), { face });
+}
+function yoldas(R, b, x, y, sevin, T0 = T) {
+  const kos = b.on && Math.abs(b.hiz) > 40 && !['op', 'uc', 'kar'].includes(b.st), n = kos ? adimNo(b.ph, PER, 14) : ((i, m) => i < m ? i : m * 2 - 2 - i)(adimNo(T0, 2.75, 22), 12), t = 1 + (kos ? 0 : n / 8), st = ['op', 'uc', 'kar'].includes(b.st) ? b.st : '';
+  R.kare(b, ['s', A.sisFit, st, sevin, b.on, kos, n, b.semK > 0].join(), x, y, [st === 'uc' ? -78 : -55, st === 'uc' ? -196 : -142, b.semK > 0 ? 80 : 70, 9], c => A.yoldas(c, { ...b, st, face: 1, ph: n * PER / 14, hiz: kos ? 99 : 0 }, 0, 0, t, sevin), { face: b.face });
+}
+function dusman(R, f) {                                      // sağlam düşman: kısa bir yürüyüş döngüsü, aynı türden olanlar aynı resimleri kullanır
+  const [hiz, say] = { patlican: [24, 6], lahana: [6, 10], ninja: [8, 10], bezelye: [7, 8], sogan: [7, 10], balkabagi: [7, 10], kabakcik: [7, 8], kestane: [7, 10], misir: [f.nis ? 60 : 7, f.nis ? 4 : 1], patates: [7, 1], sarimsak: [7, 1], biber: [9, 1] }[f.kind] || [9, 8], n = adimNo(f.t || 0, PER / hiz, say), ip = f.kind === 'sarimsak' && !f.dead; if (f.yok) return; if (ip) { R.dot('r', f.x - 1.5, (f.ust - 260 + f.y - 54) / 2, 4, (f.y - 54 - f.ust + 260) / 2, A.INK); R.dot('r', f.x - 1.5, (f.ust - 260 + f.y - 54) / 2, 1.7, (f.y - 54 - f.ust + 260) / 2, '#c9a27a'); }
+  if (f.dead) { const k = f.dead; return R.kare(f, 'o' + f.kind, f.x + f.kx * k * 255, f.y - 120 * Math.sin(k * 2.6), [-60, -110, 60, 30], c => A.foe(c, { ...f, x: 0, y: 0, dead: 1e-6, gaz: false, t: 0 }, 0), { rot: f.kx * k * 9, alpha: Math.max(0, 1 - k) }); }
+  const ac = f.acit > 0; R.kare(f, ['f', ac, f.kind, f.dir, f.look, f.turn > 0.6, f.can, f.hp, f.nis, f.in, f.sers > 0, n].join(), f.x + (ac ? Math.sin(f.acit * 60) * 5 : 0), f.y, KUTU[f.kind] || [-34, -93, 34, 6], c => A.foe(c, { ...f, x: 0, y: 0, ust: 206, acit: ac ? 1e-6 : 0, t: n * PER / hiz / say }, T));
+}
+/* bölüm başlamadan hazırlanacak kareler: koşu, bekleme, zıplama ve karate duruşları */
+let isKey = '', isSira = [];
+function isit() {
+  const belt = Math.max(save.belt, before(lvl + 1)), key = [belt, A.look.gi, A.look.hat, A.look.back, save.bow, A.sisFit, save.done[10]].join();
+  if (key !== isKey) {
+    isKey = key; const R = GL.pixi, s = isSira = [], bir = (pose, ears, o = {}) => { for (const e of ears) s.push(() => tavsan(R, 0, 0, { pose, ear: e * 0.2, belt, mood: '', k: 1, ph: 0, T: 1, ...o })); };
+    for (let i = 0; i < 14; i++) for (const e of [-7, -6]) bir('kos', [e], { ph: (i + 0.5) * PER / 14 }); for (let i = 0; i < 12; i++) bir('dur', [0], { T: 1 + (i + 0.5) * PER / 36 });
+    bir('zip', [-5, -4, -3, -2, -1, 0, 1, 2]); bir('dus', [-8, -7, -6, -5, -4, -3, -2, -1]); for (const q of ['ucan', 'kayan', 'gok', 'donen', 'yumruk']) bir(q, [-7, -5, -3, -1]);
+    if (save.done[15]) { for (let i = 0; i < 14; i++) s.push(() => yoldas(R, { on: true, hiz: 99, ph: (i + 0.5) * PER / 14, face: 1, st: '' }, 0, 0, false)); for (let i = 0; i < 12; i++) s.push(() => yoldas(R, { on: true, hiz: 0, face: 1, st: '' }, 0, 0, false, (i + 0.5) / 8)); }
+  }
+  GL.pixi.isit(Math.min(2.2, sc * dpr), isSira);
+}
+/* su: bir dalga boyu genişliğinde tek resim yan yana dizilip kaydırılır */
+function sivi(R, L, x0, x1) {
+  const B = 26 * PER; for (const q of L.pits) if (q.x2 > x0 && q.x1 < x1) { const son = q.x2 + 8; for (let x = q.x1 - 8 - ((T * 62.4) % B); x < son; x += B) R.stamp('sivi', x, q.y + 34, 0, [0, -9, B + 1, 560], c => A.liquid(c, { liquid: L.liquid, pits: [{ x1: -30, x2: B + 30, y: -34 }] }, -99, 999, 600, 0)); }
+}
+function esinti(R, q) {
+  const W = q.x2 - q.x1, H = q.y2 - q.y1, h = A.hash; R.dot('r', (q.x1 + q.x2) / 2, (q.y1 + q.y2) / 2, W / 2, H / 2, '#ffffff', 0.2);
+  for (let i = 0; i < Math.round(W * H / 9000) + 4; i++) { const s = [44, 64, 84][i % 3], x = q.x1 + 14 + h(i) * (W - 28), y = q.y2 - ((T * (190 + h(i + 2) * 120) + h(i + 9) * H) % (H + s)) + s, a = Math.max(0, Math.min(1, (q.y2 - y) / 30 + 1, (y - s - q.y1 + 40) / 40)); if (y - s < cam.y + VH && y > cam.y) R.kare(q, 'esinti' + s, x, y, [-14, -100, 14, 6], c => { c.lineCap = 'round'; c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(9, -s * 0.3, -9, -s * 0.6, 0, -s); c.lineWidth = 3.6; c.strokeStyle = '#ffffff'; c.stroke(); }, { alpha: 0.75 * a });
+    if (i % 3 === 0) R.dot('o', x + Math.sin(T * 4 + i) * 12, y - s * 0.5, 6, 3.4, '#8fd16e', a, T * 4 + i); }
+}
 function world() {
   const L = w.L, p = w.p, th = L.theme, a = stop > 0 ? 1 : acc / DT, x = px + (p.x - px) * a, y = py + (p.y - py) * a;
-  const R = GL.on ? GL.pixi : GL.flat, night = !A.THEME[th].day && !w.oda; R.begin(c, { w, cam, T, sc, q: Math.min(2.2, sc * dpr), dpr, W, H, VW, VH }); R.fon((c, m) => A.backdrop(c, th, VW + m * 2, VH, cam.x - m, cam.y, T), !!w.oda);
-  if (shake > 0.5) R.shake((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+  const R = GL.on ? GL.pixi : GL.flat, night = !A.THEME[th].day && !w.oda; R.begin(c, { w, cam, T, sc, q: Math.min(2.2, sc * dpr), dpr, W, H, VW, VH }); const sars = () => { if (shake > 0.5) R.shake((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake); }; if (GL.on) sars(); R.fon((c, W, X) => A.backdrop(c, th, W, VH, X, GL.on ? 0 : cam.y, T), th, !!w.oda);
+  if (!GL.on) sars();          // Pixi'de gökyüzü sarsılmaz, kenarı açılmaz
   R.world(); const x0 = cam.x - 140, x1 = cam.x + VW + 140, see = o => o.x > x0 && o.x < x1;
   const g = q => E.ground(L, q), caves = L.caves.filter(v => v.x2 > x0 && v.x1 < x1), inCave = q => caves.some(v => q > v.x1 - 40 && q < v.x2 + 40), blocks = L.blocks.filter(o => o.x2 > x0 && o.x1 < x1);
   const havuc = (x, y, t) => R.stamp('havuc', x, y, Math.sin(t * 2.4 + x) * 0.12, [-30, -30, 30, 30], c => A.carrot(c, 0, 0, 0.86, false, 0));
   if (w.oda) A.odaCiz(R, w, x0, x1, T, 'arka', x, y);
   for (const v of caves) R.live(v, v.x1, v.y, [-20, -20, v.x2 - v.x1 + 20, v.depth + 30], 0, c => A.caveBack(c, v, th), false);
-  if (!w.oda) for (let i = Math.floor(x0 / 210); i < x1 / 210; i++) { const q = i * 210 + A.hash(i) * 120, y1 = g(q); if (q > 40 && y1 === y1 && !inCave(q) && Math.abs(g(q - 26) - y1) < 24 && Math.abs(g(q + 26) - y1) < 24 && !(w.boss && q > w.boss.a - 60 && A.hash(i * 3.3) < 0.4) && !(w.boards && Math.abs(q - w.boards.x - 80) < 220)) R.live('p' + i, q, y1, [-300, -600, 300, 60], 15, c => A.prop(c, th, i, q, y1, T)); }
-  for (const q of L.winds) if (q.x2 > x0 && q.x1 < x1) R.view('w' + q.x1, 0.5, 20, c => A.wind(c, q, T));
-  if (L.liquid && L.pits.some(q => q.x2 > x0 && q.x1 < x1)) R.view('su', 0.5, 20, c => A.liquid(c, L, x0, x1, cam.y + VH + 130, T));
+  if (!w.oda) for (let i = Math.floor(x0 / 210); i < x1 / 210; i++) { const q = i * 210 + A.hash(i) * 120, y1 = g(q); if (q > 40 && y1 === y1 && !inCave(q) && Math.abs(g(q - 26) - y1) < 24 && Math.abs(g(q + 26) - y1) < 24 && !(w.boss && q > w.boss.a - 60 && A.hash(i * 3.3) < 0.4) && !(w.boards && Math.abs(q - w.boards.x - 80) < 220)) { const v = A.hash(i * 3.3), k = th === 'kiraz' ? (v < 0.42 ? 0 : 1) : v < 0.4 ? 0 : v < 0.72 ? 1 : 2; if (th === 'ruzgar' && k === 0) R.live('p' + i, q, y1, [-300, -600, 300, 60], 15, c => A.prop(c, th, i, q, y1, T)); else R.stamp('p' + i, q, y1, SALLA[th] && SALLA[th].includes(k) ? Math.sin(T * 1.4 + i) * 0.018 : 0, [-300, -600, 300, 60], c => A.prop(c, th, i, 0, 0, 0), true); } }
+  for (const q of L.winds) if (q.x2 > x0 && q.x1 < x1) GL.on ? esinti(R, q) : R.view('w' + q.x1, 0.5, 20, c => A.wind(c, q, T));
+  if (L.liquid && L.pits.some(q => q.x2 > x0 && q.x1 < x1)) GL.on ? sivi(R, L, x0, x1) : R.view('su', 0.5, 20, c => A.liquid(c, L, x0, x1, cam.y + VH + 130, T));
   if (w.boss) for (const q of [w.boss.a + 20, w.boss.b + 60]) if (q > x0 - 120 && q < x1 + 120) R.stamp('torii', q, w.boss.y0, 0, [-125, -215, 125, 20], c => A.gate(c, 0, 0));
   for (const o of blocks) if (o.type === 'kapi') R.live(o, o.x1, g(o.x1), [-120, -240, 150, 30], o.gone && w.t - o.openT < 0.9 ? 60 : 0.5, c => A.door(c, o, g(o.x1), th, w.t));
-  for (const q of L.plats) if (q.kind !== 'kat' && q.x2 > x0 && q.x1 < x1) R.live(q, q.x1, q.y, [-60, -170, q.x2 - q.x1 + 60, 190], q.st > 0 ? 60 : 20, c => A.platform(c, q, th, T), !(q.kind === 'kapak' || q.kind === 'ust' || q.gone > 0 || q.st > 0));
+  for (const q of L.plats) if (q.kind !== 'kat' && q.x2 > x0 && q.x1 < x1) R.live(q, q.x1, q.y, [-60, q.kind === 'sal' ? -(q.mv.R + 200) : -170, q.x2 - q.x1 + 60, 190], q.st > 0 || q.sq > 0 ? 60 : q.kind === 'sal' ? 30 : q.kind === 'jole' ? 12 : 0, c => A.platform(c, q, th, T), !(q.kind === 'kapak' || q.kind === 'ust' || q.gone > 0 || q.st > 0));
   for (const o of blocks) if (o.type === 'blok') R.live(o, o.x1, o.y1, [-16, -16, o.x2 - o.x1 + 16, o.y2 - o.y1 + 16], 0, c => A.block(c, o, th, T), false);
-  w.gongs.filter(see).forEach(q => R.live(q, q.x, q.y, [-90, -90, 90, 90], q.t < 1.3 ? 60 : 15, c => A.gong(c, q, th, T), false));
+  w.gongs.filter(see).forEach(q => q.t < 1.3 ? R.live(q, q.x, q.y, [-90, -90, 90, 90], 60, c => A.gong(c, q, th, T), false) : R.dongu(q, q.x, q.y, [-90, -90, 90, 90], 12, 12, '', (c, t) => A.gong(c, q, th, t)));
   if (w.boards && w.boards.x > x0 - 300 && w.boards.x < x1) R.live(w.boards, w.boards.x, w.boards.y, [-60, -230, 270, 30], w.boards.t < 0.4 ? 60 : 4, c => A.boards(c, w.boards, T), false);
   R.chunks(L, x0, x1, (c, x0, x1, dip) => { A.ground(c, L, x0, x1, dip, th); for (const r of L.ices) if (r[1] > x0 && r[0] < x1) A.iceTop(c, L, r, x0, x1); });
-  w.crystals.filter(see).forEach(s => { R.live(s, s.x, s.y, [-125, -125, 125, 125], s.on && s.t < 0.6 ? 60 : 15, c => A.crystal(c, s, T), false); if (s.on) R.glow(s.x, s.y, 170 + Math.sin(T * 3 + s.x) * 12, '#6fe8ff', 0.5); }); if (L.star && see(L.star) && w.mode === 'play') { R.glow(L.star.x, L.star.y, 190 + Math.sin(T * 4) * 14, '#ffd86a', night ? 0.5 : 0.2); R.live(L.star, L.star.x, L.star.y, [-110, -110, 110, 110], 30, c => goal(L)(c, L.star.x, L.star.y, 1.25, T), false); }
+  w.crystals.filter(see).forEach(s => { s.on && s.t < 0.6 ? R.live(s, s.x, s.y, [-125, -125, 125, 125], 60, c => A.crystal(c, s, T), false) : R.dongu(s, s.x, s.y, [-90, -90, 90, 90], 8, 10, s.on, (c, t) => A.crystal(c, s, t)); if (s.on) R.glow(s.x, s.y, 170 + Math.sin(T * 3 + s.x) * 12, '#6fe8ff', 0.5); }); if (L.star && see(L.star) && w.mode === 'play') { R.glow(L.star.x, L.star.y, 190 + Math.sin(T * 4) * 14, '#ffd86a', night ? 0.5 : 0.2); R.live(L.star, L.star.x, L.star.y, [-110, -110, 110, 110], 15, c => goal(L)(c, L.star.x, L.star.y, 1.25, T), false); }
   if (w.oda) A.odaCiz(R, w, x0, x1, T, 'esya', x, y);
-  for (const q of L.rides) if (q.x2 > x0 && q.x1 < x1) for (const s of q.clouds) if (see(s)) R.live(s, s.x, s.y, [-120, -120, 120, 170], 20, c => A.storm(c, s, T));
-  w.mirrors.filter(see).forEach(m => R.live(m, m.x, m.y, [-140, -240, 140, 140], 30, c => A.mirror(c, m, T), false));
+  for (const q of L.rides) if (q.x2 > x0 && q.x1 < x1) for (const s of q.clouds) if (see(s)) R.kare(s, 'firtina', s.x + Math.sin(T * 1.4 + s.x) * 5, s.y, [-120, -120, 120, 170], c => A.storm(c, { x: 0, y: 0 }, 0));
+  w.mirrors.filter(see).forEach(m => R.live(m, m.x, m.y, [-140, -240, 140, 140], m.t < 1.4 ? 30 : 8, c => A.mirror(c, m, T), false));
   if (L.abla && see(L.abla)) { const up = w.mode === 'win'; R.live(L.abla, L.abla.x, L.abla.y, [-130, -240, 130, 30], 60, c => { A.oval(c, L.abla.x, L.abla.y - 1, 62, 11, '#ff9cc0', A.INK, 3); A.sister(c, { x: L.abla.x, y: L.abla.y - 6 - (up ? Math.abs(Math.sin(T * 5)) * 8 : 0), s: 1.12, pose: up ? 'selam' : 'uyku', mood: up ? 'gulus' : 'uyku', face: -1, t: T }); }, false); }
   for (const o of blocks) if (o.type === 'tas' && !o.gone) R.live(o, o.x1, o.y1, [-16, -16, o.x2 - o.x1 + 16, o.y2 - o.y1 + 16], 0, c => A.block(c, o, th, T), false);
   for (const q of L.plats) if (q.kind === 'kapak' && !q.gone && !q.cave.hide && q.x2 > x0 && q.x1 < x1) R.live(q.cover || (q.cover = {}), q.x1, q.y, [-20, -20, q.x2 - q.x1 + 20, 160], 0, c => A.cover(c, q, th), false);
-  w.springs.filter(see).forEach(s => R.live(s, s.x, s.y, [-90, -110, 90, 30], s.t < 0.8 ? 60 : 15, c => A.spring(c, s, th, T), false)); w.lamps.filter(see).forEach(s => { R.glow(s.x, s.y, 150 + Math.sin(T * 4 + s.x) * 10, '#ffb84d', night ? 0.55 : 0.25); R.live(s, s.x, s.y, [-95, -95, 95, 95], s.t < 0.7 ? 60 : 24, c => A.lamp(c, s, T), false); });
+  w.springs.filter(see).forEach(s => s.t < 0.8 ? R.live(s, s.x, s.y, [-90, -110, 90, 30], 60, c => A.spring(c, s, th, T), false) : R.dongu(s, s.x, s.y, [-90, -110, 90, 30], th === 'gol' ? 8 : 1, 8, '', (c, t) => A.spring(c, s, th, t))); w.lamps.filter(see).forEach(s => { R.glow(s.x, s.y, 150 + Math.sin(T * 4 + s.x) * 10, '#ffb84d', night ? 0.55 : 0.25); s.t < 0.7 ? R.live(s, s.x, s.y, [-95, -95, 95, 95], 60, c => A.lamp(c, s, T), false) : R.kare(s, 'fener', s.x, s.y + Math.sin(T * 2 + s.x) * 5, [-95, -95, 95, 95], c => A.lamp(c, { x: 0, y: 0, t: 9 }, 0)); });
   for (const q of w.items) if (!q.got && see(q)) havuc(q.x, q.y + Math.sin(T * 3 + q.x * 0.02) * 3, T);
-  for (const q of w.gold) if (!q.got && see(q)) { R.glow(q.x, q.y, 120 + Math.sin(T * 5) * 10, '#ffd23f', night ? 0.6 : 0.4); R.live(q, q.x, q.y, [-65, -65, 65, 65], 30, c => A.carrot(c, q.x, q.y + Math.sin(T * 3) * 4, 1.35, true, T), false); }
-  w.foes.filter(see).forEach(f => f.dead > 1.1 || R.live(f.dead ? f.ucan || (f.ucan = {}) : f, f.x, f.y, f.dead ? [-340, -210, 340, 90] : Dusman.YENI.includes(f.kind) ? [-120, f.kind === 'sarimsak' ? -470 : -130, 120, 40] : [-60, -110, 60, 30], f.dead || f.acit > 0 || f.gaz ? 60 : 24, c => A.foe(c, f, T), false));
-  if (w.boss && w.boss.b > x0 - 400 && w.boss.a < x1 + 400) { const b = w.boss; if (b.kind === 'kont') R.view('kont', 1, 60, c => A.boss(c, b, T, w.fakes)); else R.live(b, b.x, b.y, [-230, -250, 230, 130], 60, c => A.boss(c, b, T, w.fakes), false); }
+  for (const q of w.gold) if (!q.got && see(q)) { R.glow(q.x, q.y, 120 + Math.sin(T * 5) * 10, '#ffd23f', night ? 0.6 : 0.4); R.kare(q, 'altin', q.x, q.y + Math.sin(T * 3) * 4, [-65, -65, 65, 65], c => A.carrot(c, 0, 0, 1.35, true, 0), { rot: Math.sin(T * 2.4 + q.x) * 0.12 }); }
+  w.foes.filter(see).forEach(f => f.dead > 1.1 || (f.dead || !f.gaz ? dusman(R, f) : R.live(f, f.x, f.y, Dusman.YENI.includes(f.kind) ? [-120, f.kind === 'sarimsak' ? -470 : -130, 120, 40] : [-60, -110, 60, 30], 60, c => A.foe(c, f, T), false)));
+  if (w.boss && w.boss.b > x0 - 400 && w.boss.a < x1 + 400) { const b = w.boss; if (b.kind === 'kont' && !GL.on) R.view('kont', 1, 60, c => A.boss(c, b, T, w.fakes)); else if (b.kind === 'kont') {
+    const n = adimNo(T, PER / 6, 14), S = b.st === 'nisan' || b.st === 'acit' ? Math.sin(T * 50) * 3 : 0; if (b.st === 'nisan') for (const q of [...w.fakes, b]) R.dot('o', q.x, b.y0 + 1, 50, 9, '#ff9d5c', 0.28 + 0.14 * Math.sin(T * 16));
+    for (const q of w.fakes) R.kare(q, 'kont' + n, q.x + S, b.y, [-130, -190, 130, 60], c => A.count(c, 0, 0, 0.78, n * PER / 84, { fly: 1, face: 1 }), { face: b.dir, alpha: 0.5 });
+    R.live(b, b.x, b.y, [-140, -210, 140, 60], 30, c => A.boss(c, b, T, w.fakes.length ? { length: 1, *[Symbol.iterator]() {} } : []), false);
+  } else R.live(b, b.x, b.y, [-230, -250, 230, 130], 30, c => A.boss(c, b, T, w.fakes), false); }
   for (const q of w.drops) R.stamp('cakil', q.x, q.y, 0, [-20, -20, 20, 20], c => A.pebble(c, { ...q, x: 0, y: 0 }));
   for (const q of w.mermi) if (see(q)) { if (q.tx != null) R.live('hedef' + (q.no ??= T), q.tx, q.ty, [-60, -30, 60, 40], 30, c => A.isaret(c, q.tx, q.ty, Math.min(1, q.t / 1.2)), false); R.live(q, q.x, q.y, [-34, -34, 34, 34], 30, c => A.mermi(c, q, T), false); }
   for (const q of w.waves) R.live(q, q.x, w.boss.y0, [-45, -55, 45, 15], 60, c => A.wave(c, q, w.boss.y0), false);
   for (const v of caves) if (v.hide) R.live(v.ort || (v.ort = {}), v.x1, v.y, [-20, -10, v.x2 - v.x1 + 20, v.depth + 344], 0, c => A.hidden(c, v, th, L.plats.find(q => q.cave === v && q.catlak)), false);
   for (const q of w.loose) if (q.t < 2.6 || Math.floor(T * 12) % 2) havuc(q.x, q.y, T * 3);
-  if (w.abla) { const b = w.abla, bx = b.x0 + (b.x - b.x0) * a, by = b.y0 + (b.y - b.y0) * a; if (night && !L.dark) R.glow(bx, by - 40, 130, '#ffd0e4', 0.22); R.live(b, bx, by, [-130, -230, 130, 40], 60, c => A.yoldas(c, b, bx, by, T, w.mode === 'win' && p.on), false); }
+  if (w.abla) { const b = w.abla, bx = b.x0 + (b.x - b.x0) * a, by = b.y0 + (b.y - b.y0) * a; if (night && !L.dark) R.glow(bx, by - 40, 130, '#ffd0e4', 0.22); yoldas(R, b, bx, by, w.mode === 'win' && p.on); }
   for (const q of w.cicek || []) R.stamp('atilan', q.x, q.y, T * 9, [-26, -26, 26, 26], c => A.plumeria(c, 0, 0, 1.1, 0));
   for (const f of w.foes) if (f.sers > 0 && !f.dead && see(f)) for (let i = 0; i < 3; i++) { const k = T * 5 + i * A.TAU / 3; R.dot('s', f.x + Math.cos(k) * 24, f.y - 62 + Math.sin(k) * 7, 7, 7, '#ffd23f', 1, k); }
-  if (w.up.kal && p.kalT <= 0 && w.mode === 'play') R.live('kalkan', x, y, [-70, -110, 70, 40], 30, c => A.kalkan(c, x, y, T), false);
+  if (w.up.kal && p.kalT <= 0 && w.mode === 'play') R.kare(efO, 'kalkan', x, y, [-70, -110, 70, 40], c => A.kalkan(c, 0, 0, 0));
   for (const q of seriler) { const k = q.t; R.live(q, q.x, q.y - k * 40, [-120, -50, 120, 40], 30, c => { c.globalAlpha = Math.min(1, (1.2 - k) * 2.5); const z = c.font; text2(c, `${q.n} vuruş!`, q.x, q.y - k * 40, 34 + Math.min(4, q.n) * 3); c.font = z; c.globalAlpha = 1; }, false); }
   if (p.boost > 0) R.glow(x, y - 34, 170 + Math.sin(T * 9) * 14, '#ff6fa8', Math.min(1, p.boost) * (night ? 0.55 : 0.35));
-  const fxA = p.atk || (p.dash > 0 ? 'dash' : p.heli > 0 ? 'heli' : null); const big = fxA || p.ch > 0.1 || p.ride;
+  const fxA = p.atk || (p.dash > 0 ? 'dash' : p.heli > 0 ? 'heli' : null); 
   if (night && !L.dark) R.glow(x, y - 36, 150, '#bff4ff', 0.28); if (fxA === 'gok' || fxA === 'ejder') R.glow(x + (fxA === 'ejder' ? p.face * 74 : 0), y - 34, 190, '#ff9a3a', 0.6); if (p.ch >= 0.5) R.glow(x, y - 34, 140 + Math.sin(T * 30) * 12, '#ff9a3a', 0.45);
-  R.live(big ? 'tavsanB' : 'tavsan', x, y, big ? [-190, -170, 190, 110] : [-100, -140, 100, 60], 60, c => {
-  A.fxBack(c, x, y, fxA, p.face, p.ch, T);
+  efektArka(R, x, y, fxA, p.face, p.ch);
   if (night && !L.dark && !GL.on) { c.globalAlpha = 0.13; A.oval(c, x, y - 36, 84, 84, '#dffcff', null); c.globalAlpha = 1; }
-  if (p.ride) A.gagaRide(c, x, y, T);
+  if (p.ride) { const n = adimNo(T, 2, 30), j = n < 16 ? n : 30 - n; R.kare(efA, 'gaga' + j, x, y, [-140, -90, 140, 130], c => A.gagaRide(c, 0, 0, 1 + j / 15)); }
   if (!(p.inv > 0 && p.hurt <= 0 && p.dash <= 0 && w.mode === 'play' && Math.floor(T * 14) % 2)) {
     const wn = w.mode === 'win' && p.on, k = p.atk === 'yumruk' ? Math.min(1, (0.26 - p.atkT) / 0.07) : 1;
     let po = pose; if (wn) po = w.winT < 1 ? 'dur' : w.winT < 2.4 ? 'selam' : 'sevin';
-    A.bunny(c, { x, y, face: p.slide ? p.wall : p.atk === 'donen' && Math.sin(T * 26) < 0 ? -p.face : p.face, rot: p.on ? Math.atan(p.slope) * 0.75 : 0, pose: po, ph, k: po === 'selam' ? Math.sin(Math.min(1, (w.winT - 1) / 1.4) * Math.PI) : k, belt: w.mode === 'win' && w.winT > 2.4 ? save.belt : w.newBelt ? before(L.no) : Math.max(save.belt, before(L.no)), ear, t: T, mood: p.hurt > 0 ? 'ah' : wn || w.abla && w.abla.st === 'op' ? 'mutlu' : '' });
-    A.fxFront(c, x, y, fxA, p.face, T);
+    tavsan(R, x, y, { face: p.slide ? p.wall : p.atk === 'donen' && Math.sin(T * 26) < 0 ? -p.face : p.face, rot: p.on ? Math.atan(p.slope) * 0.75 : 0, pose: po, ph, k: po === 'selam' ? Math.sin(Math.min(1, (w.winT - 1) / 1.4) * Math.PI) : k, belt: w.mode === 'win' && w.winT > 2.4 ? save.belt : w.newBelt ? before(L.no) : Math.max(save.belt, before(L.no)), ear, mood: p.hurt > 0 ? 'ah' : wn || w.abla && w.abla.st === 'op' ? 'mutlu' : '' });
+    efektOn(R, x, y, fxA, p.face);
   }
-  }, false);
   if (L.star && w.mode === 'win') { R.glow(x, y - 122, 200, '#ffd86a', night ? 0.45 : 0.18); R.live('odul', x, y - 122, [-100, -100, 100, 100], 30, c => goal(L)(c, x, y - 122, 1.1, T), false); }
   for (const q of parts) { const k = 1 - q.t / q.l, a = Math.min(1, k * 1.6); if (q.kind === 'kalp') R.dot('k', q.x, q.y, q.r * (0.6 + k * 0.5), q.r * (0.6 + k * 0.5), q.col, a); else if (q.kind === 'yildiz') { R.dot('s', q.x, q.y, q.r * (0.6 + k), q.r * (0.6 + k), q.col, a, q.t * 5); if (night) R.glow(q.x, q.y, q.r * 2.4, q.col, a * 0.14); } else if (q.kind === 'tahta' || q.kind === 'konfeti') R.dot('r', q.x, q.y, q.r, q.r * 0.4, q.col, a, q.t * 7 + q.r); else R.dot('o', q.x, q.y, q.r * (0.4 + k * 0.6), q.r * (0.4 + k * 0.6), q.col, a); }
-  if (w.oda) A.odaCiz(R, w, x0, x1, T, 'on', x, y); if (L.su) R.screen('suortu', 0.5, c => A.suOrtu(c, VW, VH, cam.x, cam.y, T), 20);
+  if (w.oda) A.odaCiz(R, w, x0, x1, T, 'on', x, y); if (L.su && !GL.on) R.screen('suortu', 0.5, c => A.suOrtu(c, VW, VH, cam.x, cam.y, T));
+  else if (L.su) { R.dot('r', cam.x + VW / 2, cam.y + VH / 2, VW / 2 + 20, VH / 2 + 20, '#3fb0d8', 0.133); for (let i = 0; i < 14; i++) { const h = A.hash, r = 4 + h(i + 2) * 7, bx = cam.x + (h(i) * VW * 1.4 - cam.x * 0.6 % VW + VW * 2) % VW + Math.sin(T * 2 + i) * 6, by = cam.y + VH - (h(i + 4) * VH + T * (24 + i * 3)) % VH; R.kare(efO, 'baloncuk', bx, by, [-14, -14, 14, 14], c => A.oval(c, 0, 0, 8, 8, '#ffffff44', '#ffffffaa', 1.6), { boy: r / 8 }); } }
+  if (th === 'firtina' && GL.on) for (let i = 0; i < 54; i++) R.dot('r', cam.x + ((A.hash(i) * VW * 1.3 - T * 210 - cam.x * 0.5) % (VW + 40) + VW + 40) % (VW + 40), cam.y + (A.hash(i + 7) * VH + T * 520) % (VH + 40) - 20, 1, 8.5, '#dfeaff', 0.35, 0.36);
   // yapraklar (gündüz) ve ateş böcekleri (gece): ekrana bağlı
   const fx = w.oda && A.THEME[th].fx !== 'snow' ? 'rain' : A.THEME[th].fx; if (fx === 'snow' || fx === 'sprinkle') flakes(R.dot, fx, cam.x, cam.y); else if (fx !== 'rain') for (let i = 0; i < 16; i++) { const s = 20 + A.hash(i) * 26, bx = cam.x + ((A.hash(i + 5) * VW * 1.2 - T * s - cam.x * 0.4) % (VW + 40) + VW + 40) % (VW + 40) - 20, by = cam.y + (A.hash(i + 9) * VH + T * (fx === 'petal' ? s : 4)) % VH;
     if (fx === 'petal') R.dot('o', bx, by, 5, 3, '#ff9fc0', 1, T * 2 + i); else { const k = 0.35 + 0.65 * Math.abs(Math.sin(T * 1.5 + i)); if (GL.on) R.glow(bx, by, 34, '#c8ff6a', 0.55 * k); else R.dot('o', bx, by, 13, 13, '#d9ff8a', 0.2 * k); R.dot('o', bx, by, 2.8, 2.8, '#f2ffc4', k); } }
@@ -470,8 +527,8 @@ function rotateScreen() {
 }
 let hudIz = '';
 function draw() {
-  c.setTransform(dpr, 0, 0, dpr, 0, 0); const gl = GL.on && scr === 'oyun' && !portrait(), iz = gl && !paused && !(wonAll() && w.outro) ? [W, H, keys.l, keys.r, keys.j, keys.k, touch.l, touch.r, touch.j, touch.k, save.mute, hint, w.L.no, w.mode, Math.floor(T * 20)].join() : ''; GL.show(gl);
-  if (iz && iz === hudIz) { world(); return; } hudIz = iz; btns = []; if (GL.on) c.clearRect(0, 0, W, H);      // düğmeler ve sayaçlar saniyede 20 kez, dokununca hemen çizilir
+  c.setTransform(dpr, 0, 0, dpr, 0, 0); const gl = GL.on && scr === 'oyun' && !portrait(), iz = gl && !paused && !(wonAll() && w.outro) ? [W, H, keys.l, keys.r, keys.j, keys.k, touch.l, touch.r, touch.j, touch.k, save.mute, hint, w.L.no, w.mode, w.carrots, String(w.golds), w.boss && w.boss.hp, w.kalp && Math.round(w.kalp * 20), Sound.current, Math.floor(T * (hint || lost || w.p.boost > 0 ? 20 : Sound.current ? 10 : w.oda ? 5 : w.kalp >= 1 ? 8 : 1))].join() : ''; GL.show(gl); if (GL.on && scr !== 'oyun') isit();
+  if (iz && iz === hudIz) { world(); return; } hudIz = iz; btns = []; if (GL.on) c.clearRect(0, 0, W, H);      // düğmeler ve sayaçlar yalnız değişince çizilir
   if (portrait()) { rotateScreen(); return; }
   if (scr === 'menu') menuScreen(); else if (scr === 'sahne') sceneScreen(); else if (scr === 'dojo') dojoScreen(); else if (scr === 'dolap') dolapScreen(); else if (scr === 'album') albumScreen(); else { world(); hud(); if (paused) { btns = []; panel(Math.min(W - 60, 330), 150); round(W / 2 - 84, H / 2, 34, '#fff', 'ev', menu); round(W / 2, H / 2, 34, '#fff', 'yine', () => start(lvl)); round(W / 2 + 84, H / 2, 38, '#ffd23f', 'git', () => { paused = false; clearInput(); }); } else if (wonAll() && w.outro) winPanel(); }
   if (!paused) bubble();

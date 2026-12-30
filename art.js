@@ -189,6 +189,13 @@ const THEME = {
   bambu: { sky: ['#141d3f', '#23546b', '#69b9a4'], far: '#2b5b74', mid: '#1f4a5c', near: '#1a3c4c', soil: '#24485a', soil2: '#1c3a4b', grass: '#3fae8a', edge: '#8df5c4', ink: '#0f1a30' },
 };
 let skyC = {};
+/* Arka plan katmanları. Art.kat boşsa backdrop() her şeyi çizer. Art.katlar verilirse yalnız katman uzaklıklarını toplar.
+   Art.kat 0 ise gökyüzü ve sabitler, sayıysa yalnız o uzaklıktaki katman çizilir (kalan çizimler boş kırpmayla atılır). */
+function katta(c, par, f) {
+  const A = window.Art; if (A.katlar) { if (!A.katlar.includes(par)) A.katlar.push(par); return; } if (A.kat == null) return f(); if (A.kat !== par) return;
+  c.restore(); f(); c.save(); c.beginPath(); c.rect(-9999, -9999, 1, 1); c.clip();
+}
+function katCiz(c, kat, f) { const A = window.Art; A.kat = kat; c.save(); if (kat) { c.beginPath(); c.rect(-9999, -9999, 1, 1); c.clip(); } f(c); c.restore(); A.kat = null; }
 function backdrop(c, th, W, H, cx, cy, t) {
   const T = THEME[th], g = skyC[th + H] || (skyC[th + H] = (() => { const q = c.createLinearGradient(0, 0, 0, H); T.sky.forEach((s, i) => q.addColorStop(i / 2, s)); return q; })());
   c.fillStyle = g; c.fillRect(0, 0, W, H);
@@ -201,13 +208,13 @@ function backdrop(c, th, W, H, cx, cy, t) {
     c.save(); c.globalAlpha = 0.16; oval(c, W * 0.7, 110, 120, 120, '#dffcff', null); oval(c, W * 0.7, 110, 86, 86, '#dffcff', null); c.restore(); oval(c, W * 0.7, 110, 54, 54, '#f4fdf0', null);
     for (let i = 0; i < 26; i++) { c.globalAlpha = 0.3 + 0.5 * Math.abs(Math.sin(t + i)); c.fillStyle = '#fff'; c.fillRect(hash(i) * W, hash(i + 50) * H * 0.45, 2.4, 2.4); } c.globalAlpha = 1;
   }
-  const hills = (col, par, base, amp, wl) => { const o = cx * par, b = base - Math.max(-60, Math.min(60, cy * par * 0.35)); c.beginPath(); c.moveTo(0, H); for (let x = 0; x <= W + 24; x += 24) c.lineTo(x, b - (Math.sin((x + o) / wl) + Math.sin((x + o) / wl * 0.43 + 2) * 0.8) * amp); c.lineTo(W + 24, H); c.fillStyle = col; c.fill(); };
+  const hills = (col, par, base, amp, wl) => katta(c, par, () => { const o = cx * par, b = base - Math.max(-60, Math.min(60, cy * par * 0.35)); c.beginPath(); c.moveTo(0, H); for (let x = 0; x <= W + 24; x += 24) c.lineTo(x, b - (Math.sin((x + o) / wl) + Math.sin((x + o) / wl * 0.43 + 2) * 0.8) * amp); c.lineTo(W + 24, H); c.fillStyle = col; c.fill(); });
   hills(T.mid, 0.1, H * 0.66, 26, 170);
-  if (th === 'bambu') for (const [par, w, a, sp] of [[0.18, 9, 0.35, 74], [0.34, 15, 0.6, 128]]) {
+  if (th === 'bambu') for (const [par, w, a, sp] of [[0.18, 9, 0.35, 74], [0.34, 15, 0.6, 128]]) katta(c, par, () => {
     const o = cx * par, i0 = Math.floor(o / sp) - 1; c.fillStyle = par < 0.3 ? '#2d7480' : '#1b4e5c'; c.globalAlpha = a;
     for (let i = i0; i < i0 + W / sp + 3; i++) { const x = i * sp + hash(i) * sp * 0.6 - o, lean = (hash(i + 9) - 0.5) * 30; c.beginPath(); c.moveTo(x, H); c.lineTo(x + lean, 0); c.lineTo(x + lean + w, 0); c.lineTo(x + w, H); c.fill(); for (let y = 30 + hash(i + 3) * 60; y < H; y += 84) c.fillRect(x + lean * (1 - y / H) - 3, y, w + 6, 4); }
     c.globalAlpha = 1;
-  }
+  });
   hills(T.near, 0.26, H * 0.8, 20, 120);
 }
 function prop(c, th, i, x, y, t) {
@@ -294,5 +301,5 @@ function beltIcon(c, x, y, s, n, t = 0) {
   c.save(); c.translate(x, y); c.scale(s, s); const col = BELT[n], w = Math.sin(t * 3) * 3, INK = n === 7 ? '#ffd76a' : '#3b2a45';   // siyah kuşak altın kenarlı: gecede de görünsün
   line(c, [-4, 4, -12, 20, -18 + w, 38], 13, col, INK); line(c, [4, 4, 12, 20, 18 + w, 38], 13, col, INK); line(c, [-56, -5, 0, 5, 56, -5], 14, col, INK); rr(c, -12, -9, 24, 22, 7); c.fillStyle = col; c.fill(); c.lineWidth = 3; c.strokeStyle = INK; c.stroke(); c.restore();
 }
-window.Art = { look: { gi: 0, hat: 0, back: 0 }, bowCol: () => '#ff5f9a', INK, FONT, BELT, TAU, THEME, hash, line, oval, star, rr, bow, bunny, carrot, foe, radish, turtle, backdrop, prop, ground, platform, spring, lamp, gate, boards, beltIcon };
+window.Art = { kat: null, katlar: null, katta, katCiz, look: { gi: 0, hat: 0, back: 0 }, bowCol: () => '#ff5f9a', INK, FONT, BELT, TAU, THEME, hash, line, oval, star, rr, bow, bunny, carrot, foe, radish, turtle, backdrop, prop, ground, platform, spring, lamp, gate, boards, beltIcon };
 })();
