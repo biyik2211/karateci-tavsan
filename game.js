@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 const A = Art, E = Engine, DT = 1 / 60, VH = 470;         // VH: ekranda görünen dünya yüksekliği
-const cv = document.getElementById('c'), c = cv.getContext('2d'), safeEl = document.getElementById('safe');
+const cv = document.getElementById('c'), c0 = cv.getContext('2d'), dk = document.getElementById('d'), safeEl = document.getElementById('safe');
 const DENE = new URLSearchParams(location.search).has('dene'), KEY = 'karateci-tavsan' + (DENE ? '-dene' : '');      // ?dene: her şeyi açık, ayrı kayıtlı deneme
 let save = { belt: 0, gold: {}, mute: false, havuc: 0, up: {}, bow: 0, bows: {}, done: null, album: {}, kurtar: 0, fit: 0 };   // album: Şahsenem'in kurtarıldığı kıyafetler, kurtar: kaç kez, fit: sıradaki kıyafet; havuc: birikmiş havuç, up: öğrenilen hareketler, done: biten bölümler
 try { save = Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
@@ -17,7 +17,7 @@ save.look = Object.assign({ gi: 0, hat: 0, back: 0 }, save.look); save.wear = sa
 const open = no => no === 1 || !!save.done[no] || !!save.done[no - 1];                                              // bölümler oynadıkça açılır
 const bowCol = i => BOW[i][0] || `hsl(${T * 90 % 360},85%,64%)`; A.bowCol = () => bowCol(save.bow);
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };
-let W, H, dpr, sc, VW, ins = { l: 0, r: 0, t: 0, b: 0 }, scr = 'menu', w = null, lvl = 0, paused = false, T = 0, acc = 0, last = 0;
+let c = c0, W, H, dpr, sc, VW, ins = { l: 0, r: 0, t: 0, b: 0 }, scr = 'menu', w = null, lvl = 0, paused = false, T = 0, acc = 0, last = 0;
 let cam = { x: 0, y: 0 }, ear = 0, earV = 0, ph = 0, parts = [], shake = 0, px = 0, py = 0, pose = 'dur', hint = null, hintT = 0, winSaid = false, btns = [], stop = 0, paid = 0, noT = 0;
 const canBuy = () => E.MOVES.some(m => !save.up[m.id] && !(m.abla && !save.done[15]) && save.havuc >= m.price);
 
@@ -49,11 +49,11 @@ function readTouches(e) {
   Object.assign(touch, n);
 }
 function tap(x, y) { Sound.unlock(); if (portrait()) return; const b = hit(x, y); if (b) { Sound.FX.tap(); b.go(); } else if (scr === 'sahne' && show.t > 0.35) nextPanel(); }
-cv.addEventListener('touchstart', e => { e.preventDefault(); Sound.unlock(); for (const t of e.changedTouches) if (hit(t.clientX, t.clientY)) ignore.add(t.identifier); readTouches(e); }, { passive: false });
-cv.addEventListener('touchmove', e => { e.preventDefault(); readTouches(e); }, { passive: false });
-cv.addEventListener('touchend', e => { e.preventDefault(); for (const t of e.changedTouches) { if (!live() || ignore.has(t.identifier)) tap(t.clientX, t.clientY); ignore.delete(t.identifier); } readTouches(e); }, { passive: false });
-cv.addEventListener('touchcancel', e => { for (const t of e.changedTouches) ignore.delete(t.identifier); readTouches(e); });
-cv.addEventListener('mouseup', e => tap(e.clientX, e.clientY));
+dk.addEventListener('touchstart', e => { e.preventDefault(); Sound.unlock(); for (const t of e.changedTouches) if (hit(t.clientX, t.clientY)) ignore.add(t.identifier); readTouches(e); }, { passive: false });
+dk.addEventListener('touchmove', e => { e.preventDefault(); readTouches(e); }, { passive: false });
+dk.addEventListener('touchend', e => { e.preventDefault(); for (const t of e.changedTouches) { if (!live() || ignore.has(t.identifier)) tap(t.clientX, t.clientY); ignore.delete(t.identifier); } readTouches(e); }, { passive: false });
+dk.addEventListener('touchcancel', e => { for (const t of e.changedTouches) ignore.delete(t.identifier); readTouches(e); });
+dk.addEventListener('mouseup', e => tap(e.clientX, e.clientY));
 for (const n of ['contextmenu', 'gesturestart', 'selectstart', 'dblclick']) document.addEventListener(n, e => e.preventDefault());
 const KM = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'j', Space: 'j', KeyW: 'j', KeyX: 'k', KeyK: 'k', ShiftLeft: 'k' };
 addEventListener('keydown', e => { const k = KM[e.code]; if (!k) return; e.preventDefault(); Sound.unlock(); if (!e.repeat) { keys[k] = 1; if (k in latch) latch[k] = 1; } });
@@ -75,7 +75,7 @@ function endShow() { const f = show.end; Sound.hush(); f(); }
 function start(i, story) {
   if (story && !open(i + 1)) { lockT = 0.4; lockI = i; Sound.FX.no(); return Sound.list(['kilit']); }
   if (story && S.scenes['b' + (i + 1)] && !save.done[i + 1]) return play('b' + (i + 1), () => start(i));
-  const abla = save.done[15] && !(i > 9 && i < 15); A.sisFit = abla ? giysi() : save.fit; full(); lvl = i; w = E.createWorld(E.levels[i](), save.up, { abla }); paid = 0; scr = 'oyun'; paused = false; parts = []; ear = earV = 0; pose = 'dur'; hint = null; winSaid = false; acc = 0; stop = 0; lost = null;
+  const abla = save.done[15] && !(i > 9 && i < 15); A.sisFit = abla ? giysi() : save.fit; full(); lvl = i; w = E.createWorld(E.levels[i](), save.up, { abla }); w.ilk = { bolum: i, up: { ...save.up }, abla: !!abla }; for (const d of [w.L.blocks, w.L.caves, w.L.plats]) d.forEach((o, j) => o.si = j); paid = 0; scr = 'oyun'; paused = false; parts = []; ear = earV = 0; pose = 'dur'; hint = null; winSaid = false; acc = 0; stop = 0; lost = null;
   px = w.p.x; py = w.p.y; cam.x = px - VW * 0.35; cam.y = py - VH * 0.6; clearInput(); Sound.hush(); Sound.music(w.L.theme); sozT = 0; seriler = []; if (abla) Sound.list([!sozde.ilk ? 'a_9' : SOZ.yer[i + 1] || 'a_9', ...(!sozde.ilk && SOZ.yer[i + 1] ? [SOZ.yer[i + 1]] : [])]); sozde.ilk = 1;
 }
 const giysi = () => save.album[save.giy] ? save.giy : +(Object.keys(save.album)[0] || 0);     // oyunda yanındayken giydiği, albümden seçilir
@@ -232,7 +232,9 @@ function tavsan(R, x, y, o) {                                // o: pose, ph, k, 
   else if (po === 'dur') { n = T0 % 3.7 < 0.12 ? 0 : 1 + adimNo(T0, PER / 3, 12); t = n ? 1 + (n - 1) * PER / 36 : 0; }
   else if (po === 'heli') { n = adimNo(T, PER / 12, 6); t = 1 + n * PER / 72; } else if (po === 'suz') { n = adimNo(T, PER / 5, 16); t = 1 + n * PER / 80; } else if (po === 'sevin') { n = adimNo(T, PER / 12, 8); t = n * PER / 96 + PER / 6; }
   else if (po === 'selam' || po === 'yumruk') { n = Math.round(o.k * 8); k = n / 8; }
-  R.kare(tavsan, ['b', po, n, e, o.belt, o.mood, L.gi, L.hat, L.back, save.bow, BOW[save.bow][0] ? '' : Math.floor(T0 / 2) % 6].join(), x, y, KUTU[po] || KUTU.b, c => A.bunny(c, { x: 0, y: 0, face: 1, pose: po, ph, k, belt: o.belt, ear: e * 0.2, t, mood: o.mood }), { rot: o.rot, face: o.face });
+  const id = `b${po}${n}|${e}|${o.belt}${o.mood}|${L.gi},${L.hat},${L.back},${save.bow}${BOW[save.bow][0] ? '' : '/' + Math.floor(T0 / 2) % 6}`, d = { x: 0, y: 0, face: 1, pose: po, ph, k, belt: o.belt, ear: e * 0.2, t, mood: o.mood };
+  const iste = o.onden || R.eksik('~' + id) ? () => R.onden('~' + id, 'tavsan', null, [KUTU[po] || KUTU.b, d, { ...L }, bowCol(save.bow)]) : null; if (o.onden) return iste();
+  R.kare(tavsan, id, x, y, KUTU[po] || KUTU.b, c => A.bunny(c, d), { rot: o.rot, face: o.face }, iste);
 }
 const efO = {}, efA = {};
 function efektArka(R, x, y, f, face, ch) {
@@ -244,24 +246,30 @@ function efektOn(R, x, y, f, face) {
   const [per, n, b] = { heli: [1 / 2.4, 10, [-70, -110, 70, 80]], donen: [PER / 26, 8, [-95, -65, 95, 10]], ejder: [PER / 30, 6, [-40, -80, 140, 20]] }[f] || []; if (!n) return;
   const i = adimNo(T, per, n); R.kare(efO, f + i, x, y, b, c => A.fxFront(c, 0, 0, f, 1, i * per / n), { face });
 }
-function yoldas(R, b, x, y, sevin, T0 = T) {
+function yoldas(R, b, x, y, sevin, T0 = T, hazir) {
   const kos = b.on && Math.abs(b.hiz) > 40 && !['op', 'uc', 'kar'].includes(b.st), n = kos ? adimNo(b.ph, PER, 14) : ((i, m) => i < m ? i : m * 2 - 2 - i)(adimNo(T0, 2.75, 22), 12), t = 1 + (kos ? 0 : n / 8), st = ['op', 'uc', 'kar'].includes(b.st) ? b.st : '';
-  R.kare(b, ['s', A.sisFit, st, sevin, b.on, kos, n, b.semK > 0].join(), x, y, [st === 'uc' ? -78 : -55, st === 'uc' ? -196 : -142, b.semK > 0 ? 80 : 70, 9], c => A.yoldas(c, { ...b, st, face: 1, ph: n * PER / 14, hiz: kos ? 99 : 0 }, 0, 0, t, sevin), { face: b.face });
+  const id = `s${A.sisFit}|${st}|${+!!sevin}${+!!b.on}${+!!kos}${+(b.semK > 0)}|${n}`; const kutu = [st === 'uc' ? -78 : -55, st === 'uc' ? -196 : -142, b.semK > 0 ? 80 : 70, 9], iste = hazir || R.eksik('~' + id) ? () => R.onden('~' + id, 'yoldas', null, [kutu, { ...yalin(b), st, face: 1, ph: n * PER / 14, hiz: kos ? 99 : 0 }, t, sevin, A.sisFit]) : null; if (hazir) return iste();
+  R.kare(b, id, x, y, kutu, c => A.yoldas(c, { ...b, st, face: 1, ph: n * PER / 14, hiz: kos ? 99 : 0 }, 0, 0, t, sevin), { face: b.face }, iste);
 }
-function dusman(R, f) {                                      // sağlam düşman: kısa bir yürüyüş döngüsü, aynı türden olanlar aynı resimleri kullanır
-  const [hiz, say] = { patlican: [24, 6], lahana: [6, 10], ninja: [8, 10], bezelye: [7, 8], sogan: [7, 10], balkabagi: [7, 10], kabakcik: [7, 8], kestane: [7, 10], misir: [f.nis ? 60 : 7, f.nis ? 4 : 1], patates: [7, 1], sarimsak: [7, 1], biber: [9, 1] }[f.kind] || [9, 8], n = adimNo(f.t || 0, PER / hiz, say), ip = f.kind === 'sarimsak' && !f.dead; if (f.yok) return; if (ip) { R.dot('r', f.x - 1.5, (f.ust - 260 + f.y - 54) / 2, 4, (f.y - 54 - f.ust + 260) / 2, A.INK); R.dot('r', f.x - 1.5, (f.ust - 260 + f.y - 54) / 2, 1.7, (f.y - 54 - f.ust + 260) / 2, '#c9a27a'); }
-  if (f.dead) { const k = f.dead; return R.kare(f, 'o' + f.kind, f.x + f.kx * k * 255, f.y - 120 * Math.sin(k * 2.6), [-60, -110, 60, 30], c => A.foe(c, { ...f, x: 0, y: 0, dead: 1e-6, gaz: false, t: 0 }, 0), { rot: f.kx * k * 9, alpha: Math.max(0, 1 - k) }); }
-  const ac = f.acit > 0; R.kare(f, ['f', ac, f.kind, f.dir, f.look, f.turn > 0.6, f.can, f.hp, f.nis, f.in, f.sers > 0, n].join(), f.x + (ac ? Math.sin(f.acit * 60) * 5 : 0), f.y, KUTU[f.kind] || [-34, -93, 34, 6], c => A.foe(c, { ...f, x: 0, y: 0, ust: 206, acit: ac ? 1e-6 : 0, t: n * PER / hiz / say }, T));
+/* ressama yalnız sayı ve yazılar gider */
+const yalin = o => { const r = {}; for (const k in o) if (typeof o[k] !== 'object' && typeof o[k] !== 'function') r[k] = o[k]; return r; };
+const YON = new Set(['balkabagi', 'kabakcik', 'bezelye']);
+function dusman(R, f, hazir) {                                      // sağlam düşman: kısa bir yürüyüş döngüsü, aynı türden olanlar aynı resimleri kullanır
+  const [hiz, say] = { patlican: [24, 6], lahana: [6, 10], ninja: [8, 10], bezelye: [7, 8], sogan: [7, 10], balkabagi: [7, 10], kabakcik: [7, 8], kestane: [7, 10], misir: [f.nis ? 60 : 7, f.nis ? 4 : 1], patates: [7, 1], sarimsak: [7, 1], biber: [9, 1] }[f.kind] || [9, 8], n = adimNo(f.t || 0, PER / hiz, say), ip = f.kind === 'sarimsak' && !f.dead; if (f.yok) return; if (ip && !hazir) { R.dot('r', f.x - 1.5, (f.ust - 260 + f.y - 54) / 2, 4, (f.y - 54 - f.ust + 260) / 2, A.INK); R.dot('r', f.x - 1.5, (f.ust - 260 + f.y - 54) / 2, 1.7, (f.y - 54 - f.ust + 260) / 2, '#c9a27a'); }
+  if (f.dead) { if (hazir) return; const k = f.dead; return R.kare(f, 'o' + f.kind, f.x + f.kx * k * 255, f.y - 120 * Math.sin(k * 2.6), [-60, -110, 60, 30], c => A.foe(c, { ...f, x: 0, y: 0, dead: 1e-6, gaz: false, t: 0 }, 0), { rot: f.kx * k * 9, alpha: Math.max(0, 1 - k) }); }
+  const ac = f.acit > 0, yeni = Dusman.YENI.includes(f.kind), id = `f${f.kind}|${yeni ? YON.has(f.kind) ? f.dir : f.look : f.dir + ',' + f.look + ',' + +(f.turn > 0.6)}|${f.can},${f.hp}|${+!!f.nis}${f.in || 0}${+(f.sers > 0)}${+ac}|${n}`, kutu = KUTU[f.kind] || [-34, -93, 34, 6];
+  const iste = hazir || R.eksik('~' + id) ? () => R.onden('~' + id, 'dusman', null, [kutu, { ...yalin(f), x: 0, y: 0, ust: 206, acit: ac ? 1e-6 : 0, t: n * PER / hiz / say }, 0]) : null; if (hazir) return iste();
+  R.kare(f, id, f.x + (ac ? Math.sin(f.acit * 60) * 5 : 0), f.y, kutu, c => A.foe(c, { ...f, x: 0, y: 0, ust: 206, acit: ac ? 1e-6 : 0, t: n * PER / hiz / say }, T), undefined, iste);
 }
 /* bölüm başlamadan hazırlanacak kareler: koşu, bekleme, zıplama ve karate duruşları */
 let isKey = '', isSira = [];
 function isit() {
   const belt = Math.max(save.belt, before(lvl + 1)), key = [belt, A.look.gi, A.look.hat, A.look.back, save.bow, A.sisFit, save.done[10]].join();
   if (key !== isKey) {
-    isKey = key; const R = GL.pixi, s = isSira = [], bir = (pose, ears, o = {}) => { for (const e of ears) s.push(() => tavsan(R, 0, 0, { pose, ear: e * 0.2, belt, mood: '', k: 1, ph: 0, T: 1, ...o })); };
+    isKey = key; const R = GL.pixi, s = isSira = [], bir = (pose, ears, o = {}) => { for (const e of ears) s.push(() => tavsan(R, 0, 0, { pose, ear: e * 0.2, belt, mood: '', k: 1, ph: 0, T: 1, onden: 1, ...o })); };
     for (let i = 0; i < 14; i++) for (const e of [-7, -6]) bir('kos', [e], { ph: (i + 0.5) * PER / 14 }); for (let i = 0; i < 12; i++) bir('dur', [0], { T: 1 + (i + 0.5) * PER / 36 });
     bir('zip', [-5, -4, -3, -2, -1, 0, 1, 2]); bir('dus', [-8, -7, -6, -5, -4, -3, -2, -1]); for (const q of ['ucan', 'kayan', 'gok', 'donen', 'yumruk']) bir(q, [-7, -5, -3, -1]);
-    if (save.done[15]) { for (let i = 0; i < 14; i++) s.push(() => yoldas(R, { on: true, hiz: 99, ph: (i + 0.5) * PER / 14, face: 1, st: '' }, 0, 0, false)); for (let i = 0; i < 12; i++) s.push(() => yoldas(R, { on: true, hiz: 0, face: 1, st: '' }, 0, 0, false, (i + 0.5) / 8)); }
+    if (save.done[15]) { for (let i = 0; i < 14; i++) s.push(() => yoldas(R, { on: true, hiz: 99, ph: (i + 0.5) * PER / 14, face: 1, st: '' }, 0, 0, false, T, true)); for (let i = 0; i < 12; i++) s.push(() => yoldas(R, { on: true, hiz: 0, face: 1, st: '' }, 0, 0, false, (i + 0.5) / 8, true)); }
   }
   GL.pixi.isit(Math.min(2.2, sc * dpr), isSira);
 }
@@ -274,36 +282,60 @@ function esinti(R, q) {
   for (let i = 0; i < Math.round(W * H / 9000) + 4; i++) { const s = [44, 64, 84][i % 3], x = q.x1 + 14 + h(i) * (W - 28), y = q.y2 - ((T * (190 + h(i + 2) * 120) + h(i + 9) * H) % (H + s)) + s, a = Math.max(0, Math.min(1, (q.y2 - y) / 30 + 1, (y - s - q.y1 + 40) / 40)); if (y - s < cam.y + VH && y > cam.y) R.kare(q, 'esinti' + s, x, y, [-14, -100, 14, 6], c => { c.lineCap = 'round'; c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(9, -s * 0.3, -9, -s * 0.6, 0, -s); c.lineWidth = 3.6; c.strokeStyle = '#ffffff'; c.stroke(); }, { alpha: 0.75 * a });
     if (i % 3 === 0) R.dot('o', x + Math.sin(T * 4 + i) * 12, y - s * 0.5, 6, 3.4, '#8fd16e', a, T * 4 + i); }
 }
+/* bölümün i numaralı süsü (ağaç, çalı): yeri bir kez hesaplanır. Yoksa null */
+function sus(i) {
+  const D = w.susler || (w.susler = new Map()); let s = D.get(i); if (s !== undefined) return s;
+  const L = w.L, th = L.theme, g = q => E.ground(L, q), q = i * 210 + A.hash(i) * 120, y1 = g(q), v = A.hash(i * 3.3), k = th === 'kiraz' ? (v < 0.42 ? 0 : 1) : v < 0.4 ? 0 : v < 0.72 ? 1 : 2;
+  const olur = q > 40 && y1 === y1 && !L.caves.some(c => q > c.x1 - 40 && q < c.x2 + 40) && Math.abs(g(q - 26) - y1) < 24 && Math.abs(g(q + 26) - y1) < 24 && !(w.boss && q > w.boss.a - 60 && v < 0.4) && !(w.boards && Math.abs(q - w.boards.x - 80) < 220);
+  s = olur ? { q, y1, id: 'p' + i, canli: th === 'ruzgar' && k === 0, salla: !!(SALLA[th] && SALLA[th].includes(k)) } : null; D.set(i, s); return s;
+}
+/* yakında görünecek değişmeyen resimler: yürünen yöne doğru, en yakından başlayarak, her seferinde bir tane istenir */
+const isik = [], HAVK = [-30, -30, 30, 30], HAVC = c => A.carrot(c, 0, 0, 0.86, false, 0); let ondenN = 0; const OYNAR = new Set(['kat', 'sal', 'jole', 'kapak', 'ust']);
+function onden(R) {
+  if (++ondenN % 3 || !R.bosta()) return; const L = w.L, sag = w.p.face > 0, a = cam.x - VW * (sag ? 0.4 : 1.4), b = cam.x + VW * (sag ? 2.4 : 1.4), gor = (x1, x2) => x2 > a && x1 < b;
+  if (w.oda) {
+    const N = w.oda.now, O = L.oda; if (w.yakin !== N) { w.yakin = N; const uz = o => Math.abs(o.cx - N.cx) + Math.abs(o.cy - N.cy) * 1.1; w.yakinlar = Object.values(O.odalar).filter(o => uz(o) < 1.5).sort((o, u) => uz(o) - uz(u)); w.duvarlar = L.blocks.filter(q => q.type === 'duvar').map(q => [q, Tarif.duvarOda(w, q)]).filter(q => w.yakinlar.includes(q[1])); }
+    for (const o of w.yakinlar) { const r = +Oda.renkli(w, o.id); if (R.onden('oda' + o.id + r, 'oda', w, [o.id, r])) return; }
+    for (const [q, o] of w.duvarlar) { const r = +Oda.renkli(w, o.id); if (R.onden('duv' + q.si + '/' + r, 'duvar', w, [q.si, r])) return; }
+    if (R.onden('oda' + N.id + 1, 'oda', w, [N.id, 1])) return; for (const [q, o] of w.duvarlar) if (o === N && R.onden('duv' + q.si + '/1', 'duvar', w, [q.si, 1])) return;      // bulmaca çözülünce oda renklenir
+  }
+  for (let i = Math.max(0, Math.floor(a / 512)); i <= b / 512 && i * 64 < L.g.length; i++) if (R.onden('z' + i, 'zemin', w, [i])) return;
+  if (!w.oda) for (let i = Math.max(0, Math.floor(a / 210)); i < b / 210; i++) { const s = sus(i); if (s && !s.canli && R.onden(s.id, 'sus', w, [i])) return; }
+  for (const q of L.plats) if (gor(q.x1, q.x2) && !OYNAR.has(q.kind) && !(q.st > 0 || q.sq > 0 || q.gone > 0) && R.onden('bas' + q.si, 'basamak', w, [q.si])) return;
+  for (const q of L.caves) if (gor(q.x1, q.x2) && (R.onden('mag' + q.si, 'magara', w, [q.si]) || q.hide && R.onden('ort' + q.si, 'ort', w, [q.si]))) return;
+  for (const q of L.blocks) if ((q.type === 'blok' || q.type === 'tas' && !q.gone) && gor(q.x1, q.x2) && R.onden('blk' + q.si, 'blok', w, [q.si])) return;
+  for (const f of w.foes) if (!f.dead && !f.gaz && gor(f.x, f.x) && Math.abs(f.y - w.p.y) < 900 && dusman(R, f, true)) return;      // yaklaşan düşmanın adımları
+}
 function world() {
   const L = w.L, p = w.p, th = L.theme, a = stop > 0 ? 1 : acc / DT, x = px + (p.x - px) * a, y = py + (p.y - py) * a;
   const R = GL.on ? GL.pixi : GL.flat, night = !A.THEME[th].day && !w.oda; R.begin(c, { w, cam, T, sc, q: Math.min(2.2, sc * dpr), dpr, W, H, VW, VH }); const sars = () => { if (shake > 0.5) R.shake((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake); }; if (GL.on) sars(); R.fon((c, W, X) => A.backdrop(c, th, W, VH, X, GL.on ? 0 : cam.y, T), th, !!w.oda);
   if (!GL.on) sars();          // Pixi'de gökyüzü sarsılmaz, kenarı açılmaz
-  R.world(); const x0 = cam.x - 140, x1 = cam.x + VW + 140, see = o => o.x > x0 && o.x < x1;
-  const g = q => E.ground(L, q), caves = L.caves.filter(v => v.x2 > x0 && v.x1 < x1), inCave = q => caves.some(v => q > v.x1 - 40 && q < v.x2 + 40), blocks = L.blocks.filter(o => o.x2 > x0 && o.x1 < x1);
-  const havuc = (x, y, t) => R.stamp('havuc', x, y, Math.sin(t * 2.4 + x) * 0.12, [-30, -30, 30, 30], c => A.carrot(c, 0, 0, 0.86, false, 0));
-  if (w.oda) A.odaCiz(R, w, x0, x1, T, 'arka', x, y);
-  for (const v of caves) R.live(v, v.x1, v.y, [-20, -20, v.x2 - v.x1 + 20, v.depth + 30], 0, c => A.caveBack(c, v, th), false);
-  if (!w.oda) for (let i = Math.floor(x0 / 210); i < x1 / 210; i++) { const q = i * 210 + A.hash(i) * 120, y1 = g(q); if (q > 40 && y1 === y1 && !inCave(q) && Math.abs(g(q - 26) - y1) < 24 && Math.abs(g(q + 26) - y1) < 24 && !(w.boss && q > w.boss.a - 60 && A.hash(i * 3.3) < 0.4) && !(w.boards && Math.abs(q - w.boards.x - 80) < 220)) { const v = A.hash(i * 3.3), k = th === 'kiraz' ? (v < 0.42 ? 0 : 1) : v < 0.4 ? 0 : v < 0.72 ? 1 : 2; if (th === 'ruzgar' && k === 0) R.live('p' + i, q, y1, [-300, -600, 300, 60], 15, c => A.prop(c, th, i, q, y1, T)); else R.stamp('p' + i, q, y1, SALLA[th] && SALLA[th].includes(k) ? Math.sin(T * 1.4 + i) * 0.018 : 0, [-300, -600, 300, 60], c => A.prop(c, th, i, 0, 0, 0), true); } }
+  R.world(); const x0 = cam.x - 140, x1 = cam.x + VW + 140, ya = cam.y - 200, yb = cam.y + VH + 270, see = o => o.x > x0 && o.x < x1 && o.y > ya && o.y < yb;      // ekranın dışındaki katlar çizilmez
+  onden(R); const g = q => E.ground(L, q), caves = L.caves.filter(v => v.x2 > x0 && v.x1 < x1), blocks = L.blocks.filter(o => o.x2 > x0 && o.x1 < x1);
+  const havuc = (x, y, t) => R.stamp('havuc', x, y, Math.sin(t * 2.4 + x) * 0.12, HAVK, HAVC);
+  if (w.oda) A.odaCiz(R, w, x0, x1, T, 'arka', x, y, cam.y, cam.y + VH);
+  for (const v of caves) R.sabit('mag' + v.si, 'magara', w, v.si);
+  if (!w.oda) for (let i = Math.floor(x0 / 210); i < x1 / 210; i++) { const s = sus(i); if (s) { const { q, y1 } = s; if (s.canli) R.live(s.id, q, y1, [-300, -600, 300, 60], 15, c => A.prop(c, th, i, q, y1, T)); else R.stamp(s.id, q, y1, s.salla ? Math.sin(T * 1.4 + i) * 0.018 : 0, [-300, -600, 300, 60], c => A.prop(c, th, i, 0, 0, 0), true); } }
   for (const q of L.winds) if (q.x2 > x0 && q.x1 < x1) GL.on ? esinti(R, q) : R.view('w' + q.x1, 0.5, 20, c => A.wind(c, q, T));
   if (L.liquid && L.pits.some(q => q.x2 > x0 && q.x1 < x1)) GL.on ? sivi(R, L, x0, x1) : R.view('su', 0.5, 20, c => A.liquid(c, L, x0, x1, cam.y + VH + 130, T));
   if (w.boss) for (const q of [w.boss.a + 20, w.boss.b + 60]) if (q > x0 - 120 && q < x1 + 120) R.stamp('torii', q, w.boss.y0, 0, [-125, -215, 125, 20], c => A.gate(c, 0, 0));
   for (const o of blocks) if (o.type === 'kapi') R.live(o, o.x1, g(o.x1), [-120, -240, 150, 30], o.gone && w.t - o.openT < 0.9 ? 60 : 0.5, c => A.door(c, o, g(o.x1), th, w.t));
-  for (const q of L.plats) if (q.kind !== 'kat' && q.x2 > x0 && q.x1 < x1) R.live(q, q.x1, q.y, [-60, q.kind === 'sal' ? -(q.mv.R + 200) : -170, q.x2 - q.x1 + 60, 190], q.st > 0 || q.sq > 0 ? 60 : q.kind === 'sal' ? 30 : q.kind === 'jole' ? 12 : 0, c => A.platform(c, q, th, T), !(q.kind === 'kapak' || q.kind === 'ust' || q.gone > 0 || q.st > 0));
-  for (const o of blocks) if (o.type === 'blok') R.live(o, o.x1, o.y1, [-16, -16, o.x2 - o.x1 + 16, o.y2 - o.y1 + 16], 0, c => A.block(c, o, th, T), false);
+  for (const q of L.plats) if (q.kind !== 'kat' && q.x2 > x0 && q.x1 < x1 && (q.kind === 'sal' || q.y > ya && q.y < yb)) R.live('bas' + q.si, q.x1, q.y, [-60, q.kind === 'sal' ? -(q.mv.R + 200) : -170, q.x2 - q.x1 + 60, 190], q.st > 0 || q.sq > 0 ? 60 : q.kind === 'sal' ? 30 : q.kind === 'jole' ? 12 : 0, c => A.platform(c, q, th, T), !(q.kind === 'kapak' || q.kind === 'ust' || q.gone > 0 || q.st > 0));
+  for (const o of blocks) if (o.type === 'blok') R.sabit('blk' + o.si, 'blok', w, o.si);
   w.gongs.filter(see).forEach(q => q.t < 1.3 ? R.live(q, q.x, q.y, [-90, -90, 90, 90], 60, c => A.gong(c, q, th, T), false) : R.dongu(q, q.x, q.y, [-90, -90, 90, 90], 12, 12, '', (c, t) => A.gong(c, q, th, t)));
   if (w.boards && w.boards.x > x0 - 300 && w.boards.x < x1) R.live(w.boards, w.boards.x, w.boards.y, [-60, -230, 270, 30], w.boards.t < 0.4 ? 60 : 4, c => A.boards(c, w.boards, T), false);
-  R.chunks(L, x0, x1, (c, x0, x1, dip) => { A.ground(c, L, x0, x1, dip, th); for (const r of L.ices) if (r[1] > x0 && r[0] < x1) A.iceTop(c, L, r, x0, x1); });
+  R.zemin(w, x0, x1);
   w.crystals.filter(see).forEach(s => { s.on && s.t < 0.6 ? R.live(s, s.x, s.y, [-125, -125, 125, 125], 60, c => A.crystal(c, s, T), false) : R.dongu(s, s.x, s.y, [-90, -90, 90, 90], 8, 10, s.on, (c, t) => A.crystal(c, s, t)); if (s.on) R.glow(s.x, s.y, 170 + Math.sin(T * 3 + s.x) * 12, '#6fe8ff', 0.5); }); if (L.star && see(L.star) && w.mode === 'play') { R.glow(L.star.x, L.star.y, 190 + Math.sin(T * 4) * 14, '#ffd86a', night ? 0.5 : 0.2); R.live(L.star, L.star.x, L.star.y, [-110, -110, 110, 110], 15, c => goal(L)(c, L.star.x, L.star.y, 1.25, T), false); }
-  if (w.oda) A.odaCiz(R, w, x0, x1, T, 'esya', x, y);
+  if (w.oda) A.odaCiz(R, w, x0, x1, T, 'esya', x, y, cam.y, cam.y + VH);
   for (const q of L.rides) if (q.x2 > x0 && q.x1 < x1) for (const s of q.clouds) if (see(s)) R.kare(s, 'firtina', s.x + Math.sin(T * 1.4 + s.x) * 5, s.y, [-120, -120, 120, 170], c => A.storm(c, { x: 0, y: 0 }, 0));
   w.mirrors.filter(see).forEach(m => R.live(m, m.x, m.y, [-140, -240, 140, 140], m.t < 1.4 ? 30 : 8, c => A.mirror(c, m, T), false));
   if (L.abla && see(L.abla)) { const up = w.mode === 'win'; R.live(L.abla, L.abla.x, L.abla.y, [-130, -240, 130, 30], 60, c => { A.oval(c, L.abla.x, L.abla.y - 1, 62, 11, '#ff9cc0', A.INK, 3); A.sister(c, { x: L.abla.x, y: L.abla.y - 6 - (up ? Math.abs(Math.sin(T * 5)) * 8 : 0), s: 1.12, pose: up ? 'selam' : 'uyku', mood: up ? 'gulus' : 'uyku', face: -1, t: T }); }, false); }
-  for (const o of blocks) if (o.type === 'tas' && !o.gone) R.live(o, o.x1, o.y1, [-16, -16, o.x2 - o.x1 + 16, o.y2 - o.y1 + 16], 0, c => A.block(c, o, th, T), false);
+  for (const o of blocks) if (o.type === 'tas' && !o.gone) R.sabit('blk' + o.si, 'blok', w, o.si);
   for (const q of L.plats) if (q.kind === 'kapak' && !q.gone && !q.cave.hide && q.x2 > x0 && q.x1 < x1) R.live(q.cover || (q.cover = {}), q.x1, q.y, [-20, -20, q.x2 - q.x1 + 20, 160], 0, c => A.cover(c, q, th), false);
   w.springs.filter(see).forEach(s => s.t < 0.8 ? R.live(s, s.x, s.y, [-90, -110, 90, 30], 60, c => A.spring(c, s, th, T), false) : R.dongu(s, s.x, s.y, [-90, -110, 90, 30], th === 'gol' ? 8 : 1, 8, '', (c, t) => A.spring(c, s, th, t))); w.lamps.filter(see).forEach(s => { R.glow(s.x, s.y, 150 + Math.sin(T * 4 + s.x) * 10, '#ffb84d', night ? 0.55 : 0.25); s.t < 0.7 ? R.live(s, s.x, s.y, [-95, -95, 95, 95], 60, c => A.lamp(c, s, T), false) : R.kare(s, 'fener', s.x, s.y + Math.sin(T * 2 + s.x) * 5, [-95, -95, 95, 95], c => A.lamp(c, { x: 0, y: 0, t: 9 }, 0)); });
-  for (const q of w.items) if (!q.got && see(q)) havuc(q.x, q.y + Math.sin(T * 3 + q.x * 0.02) * 3, T);
+  for (let i = 0, I = w.items; i < I.length; i++) { const q = I[i]; if (!q.got && see(q)) havuc(q.x, q.y + Math.sin(T * 3 + q.x * 0.02) * 3, T); }
   for (const q of w.gold) if (!q.got && see(q)) { R.glow(q.x, q.y, 120 + Math.sin(T * 5) * 10, '#ffd23f', night ? 0.6 : 0.4); R.kare(q, 'altin', q.x, q.y + Math.sin(T * 3) * 4, [-65, -65, 65, 65], c => A.carrot(c, 0, 0, 1.35, true, 0), { rot: Math.sin(T * 2.4 + q.x) * 0.12 }); }
-  w.foes.filter(see).forEach(f => f.dead > 1.1 || (f.dead || !f.gaz ? dusman(R, f) : R.live(f, f.x, f.y, Dusman.YENI.includes(f.kind) ? [-120, f.kind === 'sarimsak' ? -470 : -130, 120, 40] : [-60, -110, 60, 30], 60, c => A.foe(c, f, T), false)));
+  w.foes.filter(f => see(f) || f.kind === 'sarimsak' && f.x > x0 && f.x < x1 && f.y > ya && f.y < yb + 260).forEach(f => f.dead > 1.1 || (f.dead || !f.gaz ? dusman(R, f) : R.live(f, f.x, f.y, Dusman.YENI.includes(f.kind) ? [-120, f.kind === 'sarimsak' ? -470 : -130, 120, 40] : [-60, -110, 60, 30], 60, c => A.foe(c, f, T), false)));
   if (w.boss && w.boss.b > x0 - 400 && w.boss.a < x1 + 400) { const b = w.boss; if (b.kind === 'kont' && !GL.on) R.view('kont', 1, 60, c => A.boss(c, b, T, w.fakes)); else if (b.kind === 'kont') {
     const n = adimNo(T, PER / 6, 14), S = b.st === 'nisan' || b.st === 'acit' ? Math.sin(T * 50) * 3 : 0; if (b.st === 'nisan') for (const q of [...w.fakes, b]) R.dot('o', q.x, b.y0 + 1, 50, 9, '#ff9d5c', 0.28 + 0.14 * Math.sin(T * 16));
     for (const q of w.fakes) R.kare(q, 'kont' + n, q.x + S, b.y, [-130, -190, 130, 60], c => A.count(c, 0, 0, 0.78, n * PER / 84, { fly: 1, face: 1 }), { face: b.dir, alpha: 0.5 });
@@ -312,7 +344,7 @@ function world() {
   for (const q of w.drops) R.stamp('cakil', q.x, q.y, 0, [-20, -20, 20, 20], c => A.pebble(c, { ...q, x: 0, y: 0 }));
   for (const q of w.mermi) if (see(q)) { if (q.tx != null) R.live('hedef' + (q.no ??= T), q.tx, q.ty, [-60, -30, 60, 40], 30, c => A.isaret(c, q.tx, q.ty, Math.min(1, q.t / 1.2)), false); R.live(q, q.x, q.y, [-34, -34, 34, 34], 30, c => A.mermi(c, q, T), false); }
   for (const q of w.waves) R.live(q, q.x, w.boss.y0, [-45, -55, 45, 15], 60, c => A.wave(c, q, w.boss.y0), false);
-  for (const v of caves) if (v.hide) R.live(v.ort || (v.ort = {}), v.x1, v.y, [-20, -10, v.x2 - v.x1 + 20, v.depth + 344], 0, c => A.hidden(c, v, th, L.plats.find(q => q.cave === v && q.catlak)), false);
+  for (const v of caves) if (v.hide) R.sabit('ort' + v.si, 'ort', w, v.si);
   for (const q of w.loose) if (q.t < 2.6 || Math.floor(T * 12) % 2) havuc(q.x, q.y, T * 3);
   if (w.abla) { const b = w.abla, bx = b.x0 + (b.x - b.x0) * a, by = b.y0 + (b.y - b.y0) * a; if (night && !L.dark) R.glow(bx, by - 40, 130, '#ffd0e4', 0.22); yoldas(R, b, bx, by, w.mode === 'win' && p.on); }
   for (const q of w.cicek || []) R.stamp('atilan', q.x, q.y, T * 9, [-26, -26, 26, 26], c => A.plumeria(c, 0, 0, 1.1, 0));
@@ -333,12 +365,13 @@ function world() {
   }
   if (L.star && w.mode === 'win') { R.glow(x, y - 122, 200, '#ffd86a', night ? 0.45 : 0.18); R.live('odul', x, y - 122, [-100, -100, 100, 100], 30, c => goal(L)(c, x, y - 122, 1.1, T), false); }
   for (const q of parts) { const k = 1 - q.t / q.l, a = Math.min(1, k * 1.6); if (q.kind === 'kalp') R.dot('k', q.x, q.y, q.r * (0.6 + k * 0.5), q.r * (0.6 + k * 0.5), q.col, a); else if (q.kind === 'yildiz') { R.dot('s', q.x, q.y, q.r * (0.6 + k), q.r * (0.6 + k), q.col, a, q.t * 5); if (night) R.glow(q.x, q.y, q.r * 2.4, q.col, a * 0.14); } else if (q.kind === 'tahta' || q.kind === 'konfeti') R.dot('r', q.x, q.y, q.r, q.r * 0.4, q.col, a, q.t * 7 + q.r); else R.dot('o', q.x, q.y, q.r * (0.4 + k * 0.6), q.r * (0.4 + k * 0.6), q.col, a); }
-  if (w.oda) A.odaCiz(R, w, x0, x1, T, 'on', x, y); if (L.su && !GL.on) R.screen('suortu', 0.5, c => A.suOrtu(c, VW, VH, cam.x, cam.y, T));
+  if (w.oda) A.odaCiz(R, w, x0, x1, T, 'on', x, y, cam.y, cam.y + VH); if (L.su && !GL.on) R.screen('suortu', 0.5, c => A.suOrtu(c, VW, VH, cam.x, cam.y, T));
   else if (L.su) { R.dot('r', cam.x + VW / 2, cam.y + VH / 2, VW / 2 + 20, VH / 2 + 20, '#3fb0d8', 0.133); for (let i = 0; i < 14; i++) { const h = A.hash, r = 4 + h(i + 2) * 7, bx = cam.x + (h(i) * VW * 1.4 - cam.x * 0.6 % VW + VW * 2) % VW + Math.sin(T * 2 + i) * 6, by = cam.y + VH - (h(i + 4) * VH + T * (24 + i * 3)) % VH; R.kare(efO, 'baloncuk', bx, by, [-14, -14, 14, 14], c => A.oval(c, 0, 0, 8, 8, '#ffffff44', '#ffffffaa', 1.6), { boy: r / 8 }); } }
   if (th === 'firtina' && GL.on) for (let i = 0; i < 54; i++) R.dot('r', cam.x + ((A.hash(i) * VW * 1.3 - T * 210 - cam.x * 0.5) % (VW + 40) + VW + 40) % (VW + 40), cam.y + (A.hash(i + 7) * VH + T * 520) % (VH + 40) - 20, 1, 8.5, '#dfeaff', 0.35, 0.36);
   // yapraklar (gündüz) ve ateş böcekleri (gece): ekrana bağlı
   const fx = w.oda && A.THEME[th].fx !== 'snow' ? 'rain' : A.THEME[th].fx; if (fx === 'snow' || fx === 'sprinkle') flakes(R.dot, fx, cam.x, cam.y); else if (fx !== 'rain') for (let i = 0; i < 16; i++) { const s = 20 + A.hash(i) * 26, bx = cam.x + ((A.hash(i + 5) * VW * 1.2 - T * s - cam.x * 0.4) % (VW + 40) + VW + 40) % (VW + 40) - 20, by = cam.y + (A.hash(i + 9) * VH + T * (fx === 'petal' ? s : 4)) % VH;
-    if (fx === 'petal') R.dot('o', bx, by, 5, 3, '#ff9fc0', 1, T * 2 + i); else { const k = 0.35 + 0.65 * Math.abs(Math.sin(T * 1.5 + i)); if (GL.on) R.glow(bx, by, 34, '#c8ff6a', 0.55 * k); else R.dot('o', bx, by, 13, 13, '#d9ff8a', 0.2 * k); R.dot('o', bx, by, 2.8, 2.8, '#f2ffc4', k); } }
+    if (fx === 'petal') R.dot('o', bx, by, 5, 3, '#ff9fc0', 1, T * 2 + i); else { const k = 0.35 + 0.65 * Math.abs(Math.sin(T * 1.5 + i)); if (GL.on) isik.push(bx, by, k); else { R.dot('o', bx, by, 13, 13, '#d9ff8a', 0.2 * k); R.dot('o', bx, by, 2.8, 2.8, '#f2ffc4', k); } } }
+  for (let i = 0; i < isik.length; i += 3) R.glow(isik[i], isik[i + 1], 34, '#c8ff6a', 0.55 * isik[i + 2]); for (let i = 0; i < isik.length; i += 3) R.dot('o', isik[i], isik[i + 1], 2.8, 2.8, '#f2ffc4', isik[i + 2]); isik.length = 0;      // önce bütün ışıklar, sonra bütün noktalar: ekran kartı 32 kez değil 2 kez iş alır
   if (L.dark) {
     const H = [[x - cam.x, y - 34 - cam.y, w.mode === 'win' ? 420 : 205]]; for (const s of w.crystals) if (s.on && s.x > x0 - 200 && s.x < x1 + 200) H.push([s.x - cam.x, s.y - cam.y, 330 * Math.min(1, 0.3 + s.t * 2)]); else if (see(s)) H.push([s.x - cam.x, s.y - cam.y, 62]);
     for (const o of [...w.lamps, ...w.gold.filter(q => !q.got)]) if (see(o)) H.push([o.x - cam.x, o.y - cam.y, 95]); if (w.boss && w.boss.active) H.push([w.boss.x - cam.x, w.boss.y0 - 60 - cam.y, 230]);
@@ -388,25 +421,40 @@ function pad(q, u, id, on) {
   if (id === 'k') { A.star(c, 1, -9, 29, '#ffb04d', 9, null, 0.7); A.bunny(c, { x: -5, y: 9, s: 0.44, pose: 'ucan', belt: save.belt, ear: -0.9, t: 1 }); text('KARATE', 0, 25, 12, A.INK, 'center', null); }
   c.restore(); c.globalAlpha = 1;
 }
-function bubble() {
+function bubble(asama) {                                    // asama: 'kutu' yazı ve zemin, 'yuz' konuşan, boş: ikisi
   const id = Sound.current; if (!id || !Sound.LINES[id]) return; const s = Sound.LINES[id], dj = scr === 'dojo' || scr === 'dolap' || scr === 'album', f = dj ? Math.max(13, H * 0.038) : Math.max(14, Math.min(21, H * 0.05)); c.font = `bold ${f}px ${A.FONT}`;
   const max = W - ins.l - ins.r - (dj ? 120 : 400), tw = Math.min(c.measureText(s).width, max), rows = []; let r = '';
   for (const q of s.split(' ')) { if (r && c.measureText(r + ' ' + q).width > tw + 2) { rows.push(r); r = q; } else r = r ? r + ' ' + q : q; } rows.push(r);
   const bw = tw + f * 4.4, bh = Math.max(f * 2.6, rows.length * f * 1.3 + f), x = W / 2 - bw / 2, y = dj ? H - ins.b - bh - 3 : ins.t + 10;   // dojoda ve dolapta altta
-  A.rr(c, x, y, bw, bh, 18); c.fillStyle = '#fffdf6ee'; c.fill(); c.lineWidth = 3; c.strokeStyle = A.INK; c.stroke();
+  if (asama !== 'yuz') { A.rr(c, x, y, bw, bh, 18); c.fillStyle = '#fffdf6ee'; c.fill(); c.lineWidth = 3; c.strokeStyle = A.INK; c.stroke(); rows.forEach((q, i) => text(q, x + f * 3, y + bh / 2 + (i - (rows.length - 1) / 2) * f * 1.3, f, A.INK, 'left', null)); }
+  balonYer = [x + f * 1.5, y + bh / 2]; if (asama === 'kutu') return;
   const who = S.who(id), ix = x + f * 1.5, iy = y + bh / 2 + f * 0.95;
   if (who === 'kont') A.count(c, ix - f * 0.3, iy + f * 0.35, f / 78, T, { talk: true }); else if (who === 'abla') A.sisHead(c, ix, y + bh / 2 + f * 0.4, f / 31, 'gulus', T); else if (who === 'karga') A.crow(c, { x: ix - f * 0.2, y: iy, st: 'dur', dir: 1, s: f / 44, t: 0 }, T, true); else if (who === 'kostebek') A.mole(c, { x: ix, y: iy, st: 'dur', dir: 1, s: f / 54, t: 0, calm: 1 }, T, true); else if (who === 'kurbaga') A.frog(c, ix, iy, f / 30, T, true); else if (who === 'turp') { A.oval(c, x + f * 1.5, y + bh / 2, f * 0.95, f * 0.95, '#ef6aa0', A.INK, 2.6); A.star(c, x + f * 1.5, y + bh / 2 - f, f * 0.5, '#58b65a', 5, A.INK); c.fillStyle = A.INK; for (const d of [-1, 1]) { c.beginPath(); c.arc(x + f * (1.5 + d * 0.35), y + bh / 2, f * 0.13, 0, 7); c.fill(); } } else A.turtle(c, x + f * 1.5, y + bh / 2 - 2, f / 23, T, true);
-  rows.forEach((q, i) => text(q, x + f * 3, y + bh / 2 + (i - (rows.length - 1) / 2) * f * 1.3, f, A.INK, 'left', null));
 }
+let balonYer = [0, 0];
 function golds(x, y, g, s, gap) { for (let i = 0; i < 3; i++) { c.globalAlpha = g && g[i] ? 1 : 0.28; A.carrot(c, x + i * gap, y, s, !!(g && g[i]), 0); } c.globalAlpha = 1; }
-function hud() {
-  const y = ins.t + 30, l = ins.l + 30; round(l, y, 20, '#fff', 'dur', () => { paused = true; clearInput(); });
-  if (w.mode === 'play') { A.carrot(c, l + 44, y, 1, false, 0); text(String(w.carrots), l + 62, y + 1, lost && lost.t < 0.5 ? 24 + Math.sin(lost.t * 40) * 5 : 24, lost && lost.t < 0.9 ? '#ffb05c' : '#fff', 'left'); if (lost) { c.globalAlpha = Math.min(1, (1.6 - lost.t) * 2); text('−' + lost.n, l + 74, y + 34 + lost.t * 14, 27, '#ff8a2a', 'left', '#fff', 0.24); c.globalAlpha = 1; } golds(W - ins.r - 122, y, w.golds, 0.78, 28); if (w.abla) { const b = w.p.boost, full = w.kalp >= 1; A.kalp(c, l + 4, y + 44, (15 + (full || b > 0 ? Math.sin(T * 9) * 1.8 : 0)), b > 0 ? b / (w.guc || Abla.GUC) : w.kalp, b > 0 ? '#ff9cc0' : '#ff5f9a'); } }
-  round(W - ins.r - 30, y, 20, '#fff', 'ses', toggle);
-  if (w.oda && w.mode === 'play') { const u = Math.max(21, Math.min(30, 96 / w.L.oda.sut)), x = W - ins.r - 18, [mw, mh] = A.mini(c, w, x, y + 34, u, T); add(x - mw / 2 + 9, y + 34 + mh / 2 - 7, mw, mh, () => { Oda.goster(w); yonSoyle(); }); }
-  if (w.mode === 'play' && !paused) { const p = pads(), on = q => keys[q] || touch[q]; for (const q of ['l', 'r', 'j', 'k']) pad(p[q], p.u, q, on(q)); }
-  if (w.boss && w.boss.active && w.mode === 'play') for (let i = 0; i < 3; i++) A.star(c, W / 2 + (i - 1) * 34, H - ins.b - 26, 14, i < w.boss.hp ? '#ff8a2a' : '#ffffff55', 5, A.INK);
+/* ekranın bir köşesi: Pixi'de kendi küçük resmi olur ve yalnız iz'i değişince çizilir; düz çizimde doğrudan f() */
+let parcaDug = {}, parcali = false, nokta = [0, 0];
+function parca(id, x, y, w, h, iz, f) {
+  if (!parcali) return f();
+  GL.pixi.ust(id, x, y, w, h, iz, k => { const b = btns; c = k; btns = []; try { f(); parcaDug[id] = btns; } finally { c = c0; btns = b; } }); for (const b of parcaDug[id]) btns.push(b);
 }
+const vur = (hz, k) => k ? Math.floor(T * hz) : 0;
+function hud() {
+  const y = ins.t + 30, l = ins.l + 30, oyun = w.mode === 'play', g = w.golds, b = w.p.boost, dolu = w.kalp >= 1;
+  parca('sol', ins.l, ins.t, 230, 125, `${w.mode}${w.carrots}|${vur(30, lost)}`, () => {
+    round(l, y, 20, '#fff', 'dur', () => { paused = true; clearInput(); }); if (!oyun) return;
+    A.carrot(c, l + 44, y, 1, false, 0); text(String(w.carrots), l + 62, y + 1, lost && lost.t < 0.5 ? 24 + Math.sin(lost.t * 40) * 5 : 24, lost && lost.t < 0.9 ? '#ffb05c' : '#fff', 'left'); if (lost) { c.globalAlpha = Math.min(1, (1.6 - lost.t) * 2); text('−' + lost.n, l + 74, y + 34 + lost.t * 14, 27, '#ff8a2a', 'left', '#fff', 0.24); c.globalAlpha = 1; }
+  });
+  if (w.abla && oyun) parca('kalp', l - 22, y + 18, 52, 52, vur(20, dolu || b > 0) || -Math.round(w.kalp * 24), () => {
+    A.kalp(c, l + 4, y + 44, (15 + (dolu || b > 0 ? Math.sin(T * 9) * 1.8 : 0)), b > 0 ? b / (w.guc || Abla.GUC) : w.kalp, b > 0 ? '#ff9cc0' : '#ff5f9a');
+  });
+  parca('sag', W - ins.r - 165, ins.t, 165, 66, (oyun ? 16 : 0) + (save.mute ? 8 : 0) + (g[0] ? 1 : 0) + (g[1] ? 2 : 0) + (g[2] ? 4 : 0), () => { if (oyun) golds(W - ins.r - 122, y, g, 0.78, 28); round(W - ins.r - 30, y, 20, '#fff', 'ses', toggle); });
+  if (w.oda && oyun) { const O = w.L.oda, u = Math.max(21, Math.min(30, 96 / O.sut)), x = W - ins.r - 18, en = O.sut * u + 28, boy = O.sat * u * 0.62 + 30; parca('mini', x - en + 14, y + 20, en, boy, w.oda.mt === (T * 6 | 0) ? w.oda.miz : (w.oda.mt = T * 6 | 0, w.oda.miz = w.oda.now.id + Object.keys(w.oda.gez).length + '|' + Object.keys(w.oda.cozuldu).length + '|' + Object.values(w.oda.var).join() + (w.oda.hedef && w.oda.ok ? w.oda.hedef.oda : '')), () => { const [mw, mh, nx, ny] = A.mini(c, w, x, y + 34, u, T, parcali); nokta = [nx, ny]; add(x - mw / 2 + 9, y + 34 + mh / 2 - 7, mw, mh, () => { Oda.goster(w); yonSoyle(); }); }); if (parcali) parca('nokta', nokta[0] - 9, nokta[1] - 9, 18, 18, vur(15, 1), () => A.oval(c, nokta[0], nokta[1], 5 + Math.sin(T * 6), 5 + Math.sin(T * 6), '#fff', A.INK, 2.4)); }
+  if (oyun && !paused) { const p = pads(), R = p.u * 0.6 + 26; for (const q of TUS) { const on = keys[q] || touch[q]; parca('tus' + q, p[q][0] - R, p[q][1] - R, R * 2, R * 2, (on ? 1 : 0) + save.belt * 2 + 32 * vur(30, hint === q) + (hint === q ? 16 : 0), () => pad(p[q], p.u, q, on)); } }
+  if (w.boss && w.boss.active && oyun) parca('can', W / 2 - 60, H - ins.b - 50, 120, 46, w.boss.hp, () => { for (let i = 0; i < 3; i++) A.star(c, W / 2 + (i - 1) * 34, H - ins.b - 26, 14, i < w.boss.hp ? '#ff8a2a' : '#ffffff55', 5, A.INK); });
+}
+const TUS = ['l', 'r', 'j', 'k'];
 function panel(bw, bh) { c.fillStyle = '#3b2a4566'; c.fillRect(0, 0, W, H); const x = W / 2 - bw / 2, y = H / 2 - bh / 2; A.rr(c, x, y, bw, bh, 28); c.fillStyle = '#fffaf0'; c.fill(); c.lineWidth = 4; c.strokeStyle = A.INK; c.stroke(); return [x, y]; }
 function winPanel() {
   const L = w.L, bw = Math.min(W - 60, 470), bh = Math.min(H - 24, 290), f = bh / 290; panel(bw, bh); const y = H / 2 - bh / 2; btns = [];
@@ -525,15 +573,26 @@ function rotateScreen() {
   c.fillStyle = '#ffd9e4'; c.fillRect(0, 0, W, H); const k = Math.min(1, (T % 2.4) / 0.9), a = -(1 - Math.pow(1 - k, 3)) * Math.PI / 2; c.save(); c.translate(W / 2, H * 0.4); c.rotate(a); A.rr(c, -46, -82, 92, 164, 16); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 6; c.strokeStyle = A.INK; c.stroke(); A.rr(c, -36, -66, 72, 132, 6); c.fillStyle = '#ffb0cb'; c.fill(); c.restore();
   A.bunny(c, { x: W / 2, y: H * 0.8, s: 1.5, pose: 'sevin', belt: save.belt, t: T, ear: 0 }); text('Telefonu yan çevir', W / 2, H * 0.88, Math.min(30, W * 0.075));
 }
-let hudIz = '';
+let hudIz = '', gizli = false;
+const gizle = v => { if (v !== gizli) { gizli = v; cv.style.visibility = v ? 'hidden' : 'visible'; } };
 function draw() {
-  c.setTransform(dpr, 0, 0, dpr, 0, 0); const gl = GL.on && scr === 'oyun' && !portrait(), iz = gl && !paused && !(wonAll() && w.outro) ? [W, H, keys.l, keys.r, keys.j, keys.k, touch.l, touch.r, touch.j, touch.k, save.mute, hint, w.L.no, w.mode, w.carrots, String(w.golds), w.boss && w.boss.hp, w.kalp && Math.round(w.kalp * 20), Sound.current, Math.floor(T * (hint || lost || w.p.boost > 0 ? 20 : Sound.current ? 10 : w.oda ? 5 : w.kalp >= 1 ? 8 : 1))].join() : ''; GL.show(gl); if (GL.on && scr !== 'oyun') isit();
-  if (iz && iz === hudIz) { world(); return; } hudIz = iz; btns = []; if (GL.on) c.clearRect(0, 0, W, H);      // düğmeler ve sayaçlar yalnız değişince çizilir
+  const oyun = scr === 'oyun', gl = GL.on && oyun && !portrait(), son = oyun && wonAll() && w.outro; GL.show(gl); if (GL.on && !oyun) isit();
+  if (gl && !GL.kademe && !paused && !son) {                 // düğmeler de Pixi'de: üstteki ekran boyu tuval kapalı
+    gizle(true); hudIz = ''; btns.length = 0; parcali = true; const t0 = Olcer.acik ? Olcer.simdi() : 0; hud(); balon(); parcali = false; if (Olcer.acik) Olcer.ol('düğmeler', Olcer.simdi() - t0); world(); return;
+  }
+  gizle(false); c.setTransform(dpr, 0, 0, dpr, 0, 0); const iz = gl && !paused && !son ? [W, H, keys.l, keys.r, keys.j, keys.k, touch.l, touch.r, touch.j, touch.k, save.mute, hint, w.L.no, w.mode, w.carrots, String(w.golds), w.boss && w.boss.hp, w.kalp && Math.round(w.kalp * 20), Sound.current, Math.floor(T * (hint || lost || w.p.boost > 0 ? 20 : Sound.current ? 10 : w.oda ? 5 : w.kalp >= 1 ? 8 : 1))].join() : '';
+  if (iz && iz === hudIz) { world(); return; } hudIz = iz; btns = []; if (GL.on) c.clearRect(0, 0, W, H);      // hafif çizim: düğmeler ve sayaçlar yalnız değişince çizilir
   if (portrait()) { rotateScreen(); return; }
-  if (scr === 'menu') menuScreen(); else if (scr === 'sahne') sceneScreen(); else if (scr === 'dojo') dojoScreen(); else if (scr === 'dolap') dolapScreen(); else if (scr === 'album') albumScreen(); else { world(); hud(); if (paused) { btns = []; panel(Math.min(W - 60, 330), 150); round(W / 2 - 84, H / 2, 34, '#fff', 'ev', menu); round(W / 2, H / 2, 34, '#fff', 'yine', () => start(lvl)); round(W / 2 + 84, H / 2, 38, '#ffd23f', 'git', () => { paused = false; clearInput(); }); } else if (wonAll() && w.outro) winPanel(); }
+  if (scr === 'menu') menuScreen(); else if (scr === 'sahne') sceneScreen(); else if (scr === 'dojo') dojoScreen(); else if (scr === 'dolap') dolapScreen(); else if (scr === 'album') albumScreen(); else { world(); hud(); if (paused) { btns = []; panel(Math.min(W - 60, 330), 150); round(W / 2 - 84, H / 2, 34, '#fff', 'ev', menu); round(W / 2, H / 2, 34, '#fff', 'yine', () => start(lvl)); round(W / 2 + 84, H / 2, 38, '#ffd23f', 'git', () => { paused = false; clearInput(); }); } else if (son) winPanel(); }
   if (!paused) bubble();
 }
-function frame(t) { const ham = (t - last) / 1000 || 0, dt = Math.min(0.1, ham); last = t; update(dt); draw(); if (scr === 'oyun' && !paused && w.t > 2) GL.tempo(ham); Sound.tick(); requestAnimationFrame(frame); }
+function balon() { const id = Sound.current; if (!id || !Sound.LINES[id]) return; const en = Math.min(W, Math.max(300, W - ins.l - ins.r - 240)), y = Math.max(0, ins.t - 14); parca('balon', (W - en) / 2, y, en, 150, id, () => bubble('kutu')); parca('yuz', balonYer[0] - 46, Math.max(0, balonYer[1] - 60), 92, 110, id + vur(12, 1), () => bubble('yuz')); }
+const olcBilgi = () => { const g = GL.stats; return `resim ${g.dokuMB || 0} MB, ${g.sayfa || 0} sayfa · çizim çağrısı ${g.cagri || 0} · ressam ${g.ressam ? 'açık' : 'yok' + (GL.ressamHata ? ' (' + GL.ressamHata + ')' : '')} · ${GL.on ? ['tam', 'hafif', 'düz'][GL.kademe] : 'düz'}${GL.why ? ' (' + GL.why + ')' : ''} · s${SURUM}`; };
+function frame(t) {
+  const ham = (t - last) / 1000 || 0, dt = Math.min(0.1, ham), olculur = scr === 'oyun' && !paused; last = t;
+  if (Olcer.acik) { Olcer.bas(ham * 1000, w ? `B${lvl + 1} ${w.t.toFixed(0)}. sn` : scr, olculur && w.t > 0.2, olcBilgi); const t0 = Olcer.simdi(); update(dt); Olcer.ol('kurallar', Olcer.simdi() - t0); } else update(dt);
+  draw(); if (olculur && scr === 'oyun' && w.t > 2) GL.tempo(ham); Sound.tick(); requestAnimationFrame(frame);
+}
 const G = window.Oyun = { get w() { return w; }, get scr() { return scr; }, get btns() { return btns; }, get save() { return save; }, get show() { return show; }, start, play, menu, dojo, dolap, album, kurtar, pads, set page(v) { page = v; }, bot: null, draw, update };   // deneme için
 Sound.mute(save.mute); Sound.music('kiraz'); GL.init(); requestAnimationFrame(frame);
 })();

@@ -77,7 +77,7 @@ function hits(p, x, y, r) {
   return dx > -18 && dx < 62 + r && Math.abs(dy) < 40 + r;
 }
 
-function step(w, inp, dt) { for (const k of ['boost', 'kalT', 'karT']) w.p[k] = Math.max(0, w.p[k] - dt); adim(w, inp, dt); if (w.oda) Oda.step(w, inp, dt, hits, hurt); if (w.abla) Abla.step(w, dt); return w.ev; }
+function step(w, inp, dt) { const p = w.p; p.boost = Math.max(0, p.boost - dt); p.kalT = Math.max(0, p.kalT - dt); p.karT = Math.max(0, p.karT - dt); adim(w, inp, dt); if (w.oda) Oda.step(w, inp, dt, hits, hurt); if (w.abla) Abla.step(w, dt); return w.ev; }
 function adim(w, inp, dt) {
   const L = w.L, p = w.p, play = w.mode === 'play' && p.hurt <= 0, guc = p.boost > 0, su = !!L.su, RUN = K.run * (guc ? 1.3 : 1) * (su ? 0.78 : 1), TOP = K.top * (guc ? 1.2 : 1);      // guc: öpücükten sonra
   w.t += dt; w.ev.length = 0;
@@ -286,7 +286,7 @@ function adim(w, inp, dt) {
 function collect(w) {                                       // toplananlar ve Hoca'nın sözleri
   const p = w.p;
   const near = (o, r) => Math.abs(o.x - p.x) < r && Math.abs(o.y - (p.y - 32)) < r + 14;
-  for (const c of w.items) if (!c.got && near(c, 32)) { c.got = true; w.carrots++; w.ev.push({ e: 'carrot', x: c.x, y: c.y }); }
+  for (let i = 0, I = w.items; i < I.length; i++) { const c = I[i]; if (!c.got && near(c, 32)) { c.got = true; w.carrots++; w.ev.push({ e: 'carrot', x: c.x, y: c.y }); } }
   w.gold.forEach((c, i) => { if (!c.got && near(c, 36)) { c.got = true; w.golds[i] = 1; w.carrots += K.gold; w.ev.push({ e: 'gold', x: c.x, y: c.y }); } });
   for (const s of w.says) if (!s.done && p.x > s.x) { s.done = true; w.ev.push({ e: 'say', id: s.id === 'catlak' && w.up.gok ? 'catlak2' : s.id }); }
 }
